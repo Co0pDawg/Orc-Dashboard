@@ -1,19 +1,24 @@
 // Pure helpers: no DOM, no storage.
 
 // Ticket and task links: a session's `links` template ({ticket?, task?}, "{id}" replaced by the URL-encoded id; task falls
-// back to ticket), else its `ado` ("org/project"), else no link. Only https:// targets are ever returned.
+// back to ticket), else its `github` ("owner/repo"; GitHub redirects /issues/N to the PR when N is one), else its `ado`
+// ("org/project"), else no link. Only https:// targets are ever returned.
 /** An https:// URL string as given, else "". */
 export const httpsUrl = u => typeof u === "string" && /^https:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : "";
+/** GitHub issue URL for a well-formed "owner/repo", else "". */
+const githubItemUrl = (id, repo) => typeof repo === "string" && /^[\w.-]+\/[\w.-]+$/.test(repo.trim())
+  ? "https://github.com/" + repo.trim() + "/issues/" + encodeURIComponent(id) : "";
 /** Azure DevOps work item URL for an "org/project", else "". */
 const adoItemUrl = (id, project) => typeof project === "string" && /^[^/]+\/[^/]+$/.test(project.trim())
   ? "https://dev.azure.com/" + project.trim().split("/").map(encodeURIComponent).join("/") + "/_workitems/edit/" + encodeURIComponent(id) : "";
-/** Link URL for a ticket or task id from its session (`links`, then `ado`), or "" for no link; the only place a link URL is built. */
+/** Link URL for a ticket or task id from its session (`links`, then `github`, then `ado`), or "" for no link; the only place a link URL is built. */
 export function ticketUrl(id, sess, kind = "ticket"){
   if (id == null || String(id).trim() === "" || !sess || typeof sess !== "object") return "";
+  const s = String(id).trim();
   const L = sess.links && typeof sess.links === "object" ? sess.links : {}, pick = k => typeof L[k] === "string" && L[k].trim() ? L[k] : "";
   const tpl = (kind === "task" && pick("task")) || pick("ticket");
-  if (tpl) return httpsUrl(tpl) && httpsUrl(tpl.replace(/\{id\}/g, encodeURIComponent(String(id).trim())));
-  return adoItemUrl(String(id).trim(), sess.ado);
+  if (tpl) return httpsUrl(tpl) && httpsUrl(tpl.replace(/\{id\}/g, encodeURIComponent(s)));
+  return githubItemUrl(s, sess.github) || adoItemUrl(s, sess.ado);
 }
 /** How an id displays: "#" before an all-digit id, any other id as written. */
 export const idText = id => /^\d+$/.test(String(id ?? "").trim()) ? "#" + String(id).trim() : String(id ?? "");

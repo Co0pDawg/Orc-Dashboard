@@ -14,7 +14,7 @@ export function leetLog(events, updated, live, sid, cards){
   return `<div class="ph">${editBtn(logId(sid), paneName(logId(sid)), true)}<span class="id">activity</span><span>${events.length} events</span>${live ? sinceHtml(lastAt(events, cards), "quiet ", true) : ""}${updated ? `<span class="st">${esc(t12Or(updated))}</span>` : ""}</div>
     ${rows.length ? `<ol class="feed">${rows.map((r, i) => `<li class="${r.cls}${i === rows.length - 1 ? " cursor" : ""}">${r.html}</li>`).join("")}</ol>` : `<p class="lbl">nothing logged yet</p>`}`;
 }
-/** A ticket pane's body; ticket links come from the session doc (`links`, else `ado`). */
+/** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function leetCard(c, sess, min){
   const s = cardState(c), name = cardName(c);
   const plan = stagesOf(c).map((x, i) => `<li class="${knownState(x.state) ? esc(x.state) : "unknown"}"><span class="n">${i + 1}.</span><span class="k">${esc(x.label)}</span><span class="s">${esc(knownState(x.state) ? WORD[x.state] : "? " + x.state)}${x.state === "active" || x.state === "rework" ? " " + sinceHtml(x.started || c.updated) : ""}</span></li>`).join("");

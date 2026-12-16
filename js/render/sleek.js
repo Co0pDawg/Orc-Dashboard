@@ -3,7 +3,7 @@ import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, schedHtml, idLink, cardName} from "./shared.js";
 
-/** A ticket pane's body; ticket links come from the session doc (`links`, else `ado`). */
+/** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function sleekCard(c, sess, min){
   const s = cardState(c), name = cardName(c);
   const steps = stagesOf(c).map(x => knownState(x.state)

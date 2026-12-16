@@ -149,3 +149,32 @@ test("prunedShown: drops ids no session has, but an empty snapshot keeps the sav
   assert.deepEqual(prunedShown(["a", "gone"], [{id: "a"}, {id: "b"}]), ["a"]);
   assert.deepEqual(prunedShown(["a", "b"], []), ["a", "b"]);
 });
+
+test("ticketUrl: links beats github beats ado; a malformed github falls through", () => {
+  assert.equal(ticketUrl(19, {links: {ticket: "https://x.test/{id}"}, github: "octo/widgets", ado: "contoso/Other"}), "https://x.test/19");
+  assert.equal(ticketUrl("41", {github: "Co0pDawg/Orc-istration"}), "https://github.com/Co0pDawg/Orc-istration/issues/41");
+  assert.equal(ticketUrl(19, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/19");
+  assert.equal(ticketUrl("19", {github: " octo/widgets ", ado: "contoso/Other"}), "https://github.com/octo/widgets/issues/19");
+  assert.equal(ticketUrl("20", {github: "octo/widgets"}, "task"), "https://github.com/octo/widgets/issues/20");
+  assert.equal(ticketUrl(`1" x`, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/1%22%20x");
+  for (const bad of ["octo", "a/b/c", "octo/wid gets", "https://evil.example/a", 7, null]) {
+    assert.equal(ticketUrl(1, {github: bad, ado: "contoso/Other"}), "https://dev.azure.com/contoso/Other/_workitems/edit/1", String(bad));
+    assert.equal(ticketUrl(1, {github: bad}), "", String(bad));
+  }
+  assert.equal(ticketUrl(1, {}), "");
+  assert.equal(ticketUrl(1, ""), "");
+});
+
+test("cards and headers link tickets through the session's GitHub repo", async () => {
+  const {sleekCard, sleekHead} = await import("../js/render/sleek.js"), {leetCard, leetHead} = await import("../js/render/leet.js");
+  const s = {github: "octo/widgets", ticket: "19", title: "t"}, c = {_id: "c1", ticket: "19", task: "20", kind: "Issue", title: "t", stages: []};
+  for (const html of [sleekCard(c, s, false), leetCard(c, s, false)]) {
+    assert.match(html, /github\.com\/octo\/widgets\/issues\/19"/);
+    assert.match(html, /github\.com\/octo\/widgets\/issues\/20"/);
+    assert.doesNotMatch(html, /dev\.azure\.com/);
+  }
+  const real = {id: "2026-11-24-orc-istration-phase1-build", data: {github: "Co0pDawg/Orc-istration", ticket: "41", title: "Phase 1"}};
+  for (const html of [sleekHead(real, []), leetHead(real, [])]) {
+    assert.match(html, /https:\/\/github\.com\/Co0pDawg\/Orc-istration\/issues\/41"/);
+  }
+});
