@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder} from "../js/model.js";
-import {ago, esc, adoUrl} from "../js/util.js";
+import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder, prunedShown} from "../js/model.js";
+import {ago, esc, ticketUrl} from "../js/util.js";
 
 const stages = (...s) => ({stages: s.map(state => ({label: state, state}))});
 const minsAgo = m => new Date(Date.now() - m * 60000).toISOString();
@@ -89,12 +89,12 @@ test("esc: escapes the five HTML characters and nullish input", () => {
   assert.equal(esc(0), "0");
 });
 
-test("adoUrl: AcmeApp by default, the session's org/project when given, default when malformed", () => {
-  assert.equal(adoUrl(17983), "https://dev.azure.com/contoso/AcmeApp/_workitems/edit/17983");
-  assert.equal(adoUrl("18001", "contoso/Contoso Payments"), "https://dev.azure.com/contoso/Contoso%20Payments/_workitems/edit/18001");
-  assert.equal(adoUrl(1, "no-slash"), "https://dev.azure.com/contoso/AcmeApp/_workitems/edit/1");
-  assert.equal(adoUrl(1, "a/b/c"), "https://dev.azure.com/contoso/AcmeApp/_workitems/edit/1");
-  assert.equal(adoUrl(`1" onmouseover="x`), "https://dev.azure.com/contoso/AcmeApp/_workitems/edit/1%22%20onmouseover%3D%22x");
+test("ticketUrl: the session's org/project when given, no link when missing or malformed", () => {
+  assert.equal(ticketUrl(17983, {}), "");
+  assert.equal(ticketUrl("18001", {ado: "contoso/Contoso Payments"}), "https://dev.azure.com/contoso/Contoso%20Payments/_workitems/edit/18001");
+  assert.equal(ticketUrl(1, {ado: "no-slash"}), "");
+  assert.equal(ticketUrl(1, {ado: "a/b/c"}), "");
+  assert.equal(ticketUrl(`1" onmouseover="x`, {ado: "contoso/AcmeApp"}), "https://dev.azure.com/contoso/AcmeApp/_workitems/edit/1%22%20onmouseover%3D%22x");
 });
 
 test("stagesOf: reads the array contract and the object shape writers have used", () => {
@@ -145,22 +145,36 @@ test("untilText counts down to a scheduled start and says starting now once it p
   assert.equal(untilText("nope", now), "");
 });
 
-test("ticketUrl: a session's GitHub repo wins; a malformed one falls back to Azure DevOps", async () => {
-  const {ticketUrl} = await import("../js/github.js");
-  assert.equal(ticketUrl(19, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/19");
-  assert.equal(ticketUrl("19", {github: " octo/widgets ", ado: "contoso/Other"}), "https://github.com/octo/widgets/issues/19");
-  assert.equal(ticketUrl(`1" x`, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/1%22%20x");
-  for (const bad of ["octo", "a/b/c", "octo/wid gets", "https://evil.example/a", 7, null])
-    assert.equal(ticketUrl(1, {github: bad, ado: "contoso/Other"}), adoUrl(1, "contoso/Other"));
-  assert.equal(ticketUrl(1, {}), adoUrl(1));
-  assert.equal(ticketUrl(1, ""), adoUrl(1));
+test("prunedShown: drops ids no session has, but an empty snapshot keeps the saved selection", () => {
+  assert.deepEqual(prunedShown(["a", "gone"], [{id: "a"}, {id: "b"}]), ["a"]);
+  assert.deepEqual(prunedShown(["a", "b"], []), ["a", "b"]);
 });
 
-test("cards link tickets through the session's GitHub repo", async () => {
-  const {sleekCard} = await import("../js/render/sleek.js"), {leetCard} = await import("../js/render/leet.js");
+test("ticketUrl: links beats github beats ado; a malformed github falls through", () => {
+  assert.equal(ticketUrl(19, {links: {ticket: "https://x.test/{id}"}, github: "octo/widgets", ado: "contoso/Other"}), "https://x.test/19");
+  assert.equal(ticketUrl("41", {github: "Co0pDawg/Orc-istration"}), "https://github.com/Co0pDawg/Orc-istration/issues/41");
+  assert.equal(ticketUrl(19, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/19");
+  assert.equal(ticketUrl("19", {github: " octo/widgets ", ado: "contoso/Other"}), "https://github.com/octo/widgets/issues/19");
+  assert.equal(ticketUrl("20", {github: "octo/widgets"}, "task"), "https://github.com/octo/widgets/issues/20");
+  assert.equal(ticketUrl(`1" x`, {github: "octo/widgets"}), "https://github.com/octo/widgets/issues/1%22%20x");
+  for (const bad of ["octo", "a/b/c", "octo/wid gets", "https://evil.example/a", 7, null]) {
+    assert.equal(ticketUrl(1, {github: bad, ado: "contoso/Other"}), "https://dev.azure.com/contoso/Other/_workitems/edit/1", String(bad));
+    assert.equal(ticketUrl(1, {github: bad}), "", String(bad));
+  }
+  assert.equal(ticketUrl(1, {}), "");
+  assert.equal(ticketUrl(1, ""), "");
+});
+
+test("cards and headers link tickets through the session's GitHub repo", async () => {
+  const {sleekCard, sleekHead} = await import("../js/render/sleek.js"), {leetCard, leetHead} = await import("../js/render/leet.js");
   const s = {github: "octo/widgets", ticket: "19", title: "t"}, c = {_id: "c1", ticket: "19", task: "20", kind: "Issue", title: "t", stages: []};
   for (const html of [sleekCard(c, s, false), leetCard(c, s, false)]) {
+    assert.match(html, /github\.com\/octo\/widgets\/issues\/19"/);
     assert.match(html, /github\.com\/octo\/widgets\/issues\/20"/);
     assert.doesNotMatch(html, /dev\.azure\.com/);
+  }
+  const real = {id: "2026-11-24-orc-istration-phase1-build", data: {github: "Co0pDawg/Orc-istration", ticket: "41", title: "Phase 1"}};
+  for (const html of [sleekHead(real, []), leetHead(real, [])]) {
+    assert.match(html, /https:\/\/github\.com\/Co0pDawg\/Orc-istration\/issues\/41"/);
   }
 });
