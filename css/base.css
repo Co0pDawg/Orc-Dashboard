@@ -13,6 +13,8 @@
 body:not([data-view="board"]) .bar-row2{display:none}
 .tokens{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px;font-weight:600}
 .tokens[hidden]{display:none}
+/* Just above phone width the total would push the clock to a second row. */
+@media (max-width:700px){.tokens{display:none}}
 /* Only a shown total takes over the push to the right; a hidden one leaves it to the clock. */
 .tokens:not([hidden]) + .clock{margin-left:0}
 .clock{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px}
@@ -335,8 +337,8 @@ body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
   /* 16px, or iOS Safari zooms the page on focus. */
   .wrap input,.wrap select,.wrap textarea{font-size:16px}
 
-  /* Bar: one row of name, tabs, gear and ?; the clock and the day's tokens give up their place. */
-  .clock,.tokens{display:none}
+  /* Bar: one row of name, tabs, gear and ?; the clock gives up its place. */
+  .clock{display:none}
   .bar-row1{gap:6px}
   .bar-row1 > :first-child{margin-right:auto}
   .bar-row2{gap:6px;align-items:flex-start}

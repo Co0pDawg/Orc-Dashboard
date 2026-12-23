@@ -3,9 +3,9 @@ import {esc, fmtDay, pageHash} from "./util.js";
 import {state} from "./state.js";
 import {saveShown, saveShowDone} from "./prefs.js";
 import {sessionTitle} from "./render/shared.js";
-import {$, chooser, say, visible, liveNow, render, tick, doneNow, doneOnDay, dayTokens, setDay, today} from "./board.js";
+import {$, chooser, say, visible, liveNow, render, tick, doneNow, doneOnDay, setDay, today} from "./board.js";
 import {addDays, ymd} from "./time/render.js";
-import {fmtTokens} from "./model.js";
+import {dayTokens, fmtTokens} from "./model.js";
 import {searchSessions, lastTouched, keepOpened} from "./search.js";
 
 function chipsHtml(){
@@ -71,7 +71,7 @@ export function renderChooser(){
     const gear = $("settings-menu"), views = document.querySelector(".views"), focused = gear.contains(document.activeElement) ? document.activeElement : null;
     gear.remove(); views.remove();
     chooser.dataset.skin = skin;
-    // Row 1: name, tabs, then clock, gear and ? on the right. Row 2 (day, search, chips) shows only on pages that opt in (css/base.css).
+    // Row 1: name, tabs, then the day's tokens, clock, gear and ? on the right. Row 2 (day, search, chips) shows only on pages that opt in (css/base.css).
     const row2 = `<div class="bar-row2">${dayNav(skin === "leet")}${searchBox(skin === "leet")}<div class="chip-slot" id="chip-slot"></div></div>`;
     const row1 = name => `<div class="bar-row1">${name}<span class="tokens" id="tokens"></span><span class="clock" id="clock"></span>${helpBtn}</div>`;
     chooser.innerHTML = skin === "leet"
@@ -93,13 +93,13 @@ export function renderChooser(){
   }
   tick();
 }
-/** The day's token total in row 1, on its own: every card snapshot refreshes it without rebuilding the chips. */
+/** The day's token total in row 1, on its own: a card snapshot or a step on the Time page refreshes it without the chips. */
 export function renderTokens(){
-  const tk = dayTokens(), tokensEl = $("tokens"), leet = state.skin === "leet";
+  const tk = dayTokens(state.cards, state.day), tokensEl = $("tokens"), leet = state.skin === "leet";
   if (!tokensEl) return;
   tokensEl.hidden = !tk.n;
   tokensEl.textContent = tk.n ? (leet ? `tokens:${fmtTokens(tk.n)}` : `${fmtTokens(tk.n)} tokens`) : "";
-  tokensEl.title = `${tk.n.toLocaleString()} tokens across ${tk.sessions} session${tk.sessions === 1 ? "" : "s"} touched ${state.day === today() ? "today" : "on " + fmtDay(state.day)}`;
+  tokensEl.title = `${tk.n.toLocaleString()} tokens on ${tk.cards} card${tk.cards === 1 ? "" : "s"} last updated ${state.day === today() ? "today" : "on " + fmtDay(state.day)}`;
 }
 function setShown(next, scrollTo){
   if (!keepOpened(state.opened, state.day, next)) state.opened = null;
