@@ -1,7 +1,7 @@
 // 1337 skin markup. Strings only: nothing here touches the DOM.
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {WORD, knownState, cardState, stagesOf, stageSince, subsOf, lastAt, tone, progress, logId} from "../model.js";
-import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, schedHtml, idLink, cardName} from "./shared.js";
+import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 
 /** The activity log pane's body, oldest first with a cursor on the last line. */
 export function leetLog(events, updated, live, sid, cards){
@@ -44,6 +44,7 @@ export function leetHead(sess, cards){
         ${s.started ? `<span>started <b>${esc(fmtOr(s.started))}</b></span>` : ""}
         ${s.scheduledAt && !s.completed ? schedHtml(s.scheduledAt, true) : s.status ? `<span>status <b>${esc(s.status)}</b></span>` : ""}
         ${s.completed ? `<span>finished <b>${esc(fmtOr(s.completed))}</b></span>` : ""}
+        ${tokensFact(cards, true)}
         ${prHtml(s.pr, true)}
       </div>
       <div class="meter" role="progressbar" aria-valuenow="${p.done}" aria-valuemin="0" aria-valuemax="${p.all}">[<b>${"#".repeat(fill)}</b>${".".repeat(width - fill)}] ${p.done}/${p.all} stages · ${p.ticketsDone}/${p.tickets} tickets</div>

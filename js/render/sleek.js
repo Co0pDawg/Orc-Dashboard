@@ -1,7 +1,7 @@
 // Sleek skin markup. Strings only: nothing here touches the DOM.
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId} from "../model.js";
-import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, schedHtml, idLink, cardName} from "./shared.js";
+import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 
 /** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function sleekCard(c, sess, min){
@@ -41,6 +41,7 @@ export function sleekHead(sess, cards){
       ${s.updated ? `<span>Updated <b>${esc(fmtOr(s.updated))}</b></span>` : ""}
       ${s.scheduledAt && !s.completed ? schedHtml(s.scheduledAt, false) : s.status ? `<span>Status <b>${esc(s.status)}</b></span>` : ""}
       ${s.completed ? `<span>Finished <b>${esc(fmtOr(s.completed))}</b></span>` : ""}
+      ${tokensFact(cards, false)}
       ${prHtml(s.pr, false)}
     </div>
     <div class="rail"><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span>${p.done} of ${p.all} stages done · ${p.ticketsDone} of ${p.tickets} tickets</span></div>

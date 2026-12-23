@@ -11,6 +11,9 @@
 .bar-row1,.bar-row2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-width:0}
 /* Row 2 is opt-in per page: only the pages listed here show it, so a new page gets no day control, search or chips. */
 body:not([data-view="board"]) .bar-row2{display:none}
+.tokens{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px;font-weight:600}
+.tokens[hidden]{display:none}
+.tokens + .clock{margin-left:0}
 .clock{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px}
 .skin{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
 .skin input{appearance:none;-webkit-appearance:none;margin:0;width:40px;height:22px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}

@@ -131,3 +131,17 @@ export function mergeOrder(prev, next){
 // An empty snapshot (first load before data, a server restarted on an empty dir) says nothing about which sessions exist.
 /** The saved selection minus ids no session has; unchanged when there are no sessions at all. */
 export const prunedShown = (shown, sessions) => sessions.length ? shown.filter(id => sessions.some(x => x.id === id)) : shown;
+
+// A card's `tokens` is written as a number (41000) but has also been stored as text ("41,000", "41k", "1.2M").
+/** A card's tokens as a number: numbers as is, "41,000" / "41k" / "1.2M" text parsed, anything else 0. */
+export function tokenCount(c){
+  const v = c && c.tokens;
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : 0;
+  const m = /^\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?\s*(?:tokens?)?\s*$/.exec(String(v ?? ""));
+  if (!m) return 0;
+  return Math.round(Number(m[1].replace(/,/g, "")) * ({k: 1e3, m: 1e6}[(m[2] || "").toLowerCase()] || 1));
+}
+/** Total tokens over a list of cards. */
+export const sumTokens = cards => listOf(cards).reduce((n, c) => n + tokenCount(c), 0);
+/** A token count short for the bar: 950, 41.2k, 1.35M. */
+export const fmtTokens = n => n >= 1e6 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : n >= 1e3 ? `${+(n / 1e3).toFixed(2)}k` : String(n);

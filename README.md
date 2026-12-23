@@ -65,7 +65,7 @@ The sections below are read by agents at run time; their headings are linked by 
 | `js/state.js` | The shared runtime state object |
 | `js/render/shared.js`, `sleek.js`, `leet.js` | HTML strings for panes, logs and headers |
 | `js/board.js` | Session views, tiles, `render()`, timers, column fitting, Sortable per view |
-| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
+| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, the day's total tokens (the sum of `tokens` over the cards of the sessions touched on the selected day; hidden when 0), clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
 | `js/search.js` | Pure session search: matching, ranking and each session's last-touched time |
 | `js/layout-edit.js` | Per-pane edit mode (the ✎ on each pane): move/resize, corner drag, grip keys, Esc; session reorder; Settings > Layout resets and the undo toast |
 | `css/palettes.css`, `js/palettes.js` | GENERATED color schemes (`npm run palettes` from `dev/palettes.json`); never edit by hand |

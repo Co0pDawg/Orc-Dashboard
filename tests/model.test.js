@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder, prunedShown} from "../js/model.js";
+import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder, prunedShown, tokenCount, sumTokens, fmtTokens} from "../js/model.js";
 import {ago, esc, ticketUrl} from "../js/util.js";
 
 const stages = (...s) => ({stages: s.map(state => ({label: state, state}))});
@@ -177,4 +177,23 @@ test("cards and headers link tickets through the session's GitHub repo", async (
   for (const html of [sleekHead(real, []), leetHead(real, [])]) {
     assert.match(html, /https:\/\/github\.com\/Co0pDawg\/Orc-istration\/issues\/41"/);
   }
+});
+
+test("tokenCount: numbers and text forms parse, anything else is 0", () => {
+  assert.equal(tokenCount({tokens: 41000}), 41000);
+  assert.equal(tokenCount({tokens: "41,000"}), 41000);
+  assert.equal(tokenCount({tokens: "41k"}), 41000);
+  assert.equal(tokenCount({tokens: "1.2M tokens"}), 1200000);
+  for (const t of [undefined, null, "", "abc", -5, NaN, "12 files"]) assert.equal(tokenCount({tokens: t}), 0);
+  assert.equal(tokenCount(null), 0);
+});
+
+test("sumTokens: adds the cards' tokens, text forms included; a malformed list is 0", () => {
+  assert.equal(sumTokens([{tokens: 1000}, {tokens: "2k"}, {}]), 3000);
+  assert.equal(sumTokens([]), 0);
+  assert.equal(sumTokens(null), 0);
+});
+
+test("fmtTokens: short form for the bar", () => {
+  assert.deepEqual([950, 1500, 41234, 1350000].map(fmtTokens), ["950", "1.5k", "41.2k", "1.35M"]);
 });
