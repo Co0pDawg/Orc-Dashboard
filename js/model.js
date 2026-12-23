@@ -182,5 +182,13 @@ export function tokenCount(c){
 export const tokensText = c => { const v = c && c.tokens; return v && typeof v === "object" ? Object.entries(v).filter(([, n]) => typeof n !== "object").map(([k, n]) => `${k} ${n}`).join(" + ") : v; };
 /** Total tokens over a list of cards. */
 export const sumTokens = cards => listOf(cards).reduce((n, c) => n + tokenCount(c), 0);
+// A card counts once, on the day of its last update, so the days add up to the cards' own total. Counting whole sessions
+// instead would put a week-long session's full cost on each of its days.
+/** The tokens of the cards last updated on the local day date (yyyy-MM-dd), and how many cards that is. */
+export function dayTokens(cards, date){
+  const a = new Date(date + "T00:00:00"), b = new Date(a); b.setDate(b.getDate() + 1);
+  const on = listOf(cards).filter(c => { const t = Date.parse(c.updated); return t >= a.getTime() && t < b.getTime() && tokenCount(c) > 0; });
+  return {n: sumTokens(on), cards: on.length};
+}
 /** A token count short for the bar: 950, 41.2k, 1.35M. */
 export const fmtTokens = n => n >= 999950 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : n >= 1e3 ? `${+(n / 1e3).toFixed(2)}k` : String(n);

@@ -66,7 +66,7 @@ The sections below are read by agents at run time; their headings are linked by 
 | `js/render/shared.js`, `sleek.js`, `leet.js` | HTML strings for panes, logs and headers |
 | `js/render/sprint.js` | HTML strings for the sprint panel in a session's header, for both skins |
 | `js/board.js` | Session views, tiles, `render()`, timers, column fitting, Sortable per view |
-| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, the day's total tokens (the sum of `tokens` over the cards of the sessions touched on the selected day; hidden when 0 and at phone width), clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
+| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, the day's total tokens (the sum of `tokens` over the cards last updated on the selected day, so each card counts on one day only; hidden when 0 and at 700px and under), clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
 | `js/search.js` | Pure session search: matching, ranking and each session's last-touched time |
 | `js/layout-edit.js` | Per-pane edit mode (the ✎ on each pane): move/resize, corner drag, grip keys, Esc; session reorder; Settings > Layout resets and the undo toast |
 | `css/palettes.css`, `js/palettes.js` | GENERATED color schemes (`npm run palettes` from `dev/palettes.json`); never edit by hand |
