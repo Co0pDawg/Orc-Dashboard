@@ -1,6 +1,6 @@
 // Sleek skin markup. Strings only: nothing here touches the DOM.
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
-import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId} from "../model.js";
+import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId, tokensText} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 
 /** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
@@ -9,7 +9,7 @@ export function sleekCard(c, sess, min){
   const steps = stagesOf(c).map(x => knownState(x.state)
     ? `<li class="${esc(x.state)}" title="${esc(x.label)}: ${esc(LABEL[x.state])}"><i></i><span>${esc(x.label)}</span></li>`
     : `<li class="unknown" title="${esc(x.label)}: unknown state ${esc(x.state)}"><i></i><span>${esc(x.label)}: ${esc(x.state)}</span></li>`).join("");
-  const meta = [["Agent", c.agent && esc(c.agent)], ["Commit", c.commit && `<span class="mono">${esc(c.commit)}</span>`], ["Tokens", c.tokens && esc(c.tokens)], ["Task", c.task && idLink(c.task, ticketUrl(c.task, sess, "task"), "tid")]]
+  const meta = [["Agent", c.agent && esc(c.agent)], ["Commit", c.commit && `<span class="mono">${esc(c.commit)}</span>`], ["Tokens", c.tokens && esc(tokensText(c))], ["Task", c.task && idLink(c.task, ticketUrl(c.task, sess, "task"), "tid")]]
     .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
   return `<div class="chead">${c.ticket ? idLink(c.ticket, ticketUrl(c.ticket, sess), "tid") : ""}<span class="kind">${esc(c.kind)}</span><span class="pill ${s}">${esc(stageLabel(c))}${stageSince(c) ? " · " + sinceHtml(stageSince(c)) : ""}</span>${editBtn(c._id, name, false)}${cardFoldBtn(c._id, name, min, false)}</div>
     <h3>${esc(c.title)}</h3>

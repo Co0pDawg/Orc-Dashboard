@@ -82,10 +82,7 @@ export function renderChooser(){
     focused?.focus();
   }
   $("chip-slot").innerHTML = chipsHtml();
-  const tk = dayTokens(), tokensEl = $("tokens"), leet = skin === "leet";
-  tokensEl.hidden = !tk.n;
-  tokensEl.textContent = tk.n ? (leet ? `tokens:${fmtTokens(tk.n)}` : `${fmtTokens(tk.n)} tokens`) : "";
-  tokensEl.title = `${tk.n.toLocaleString()} tokens across ${tk.sessions} session${tk.sessions === 1 ? "" : "s"} touched ${state.day === today() ? "today" : "on " + fmtDay(state.day)}`;
+  renderTokens();
   if (!list().hidden) renderList();
   const input = chooser.querySelector("[data-dday]");
   if (document.activeElement !== input) input.value = state.day;
@@ -95,6 +92,14 @@ export function renderChooser(){
     (q(state.chipFocus.kind) || q("id"))?.focus(); state.chipFocus = null;
   }
   tick();
+}
+/** The day's token total in row 1, on its own: every card snapshot refreshes it without rebuilding the chips. */
+export function renderTokens(){
+  const tk = dayTokens(), tokensEl = $("tokens"), leet = state.skin === "leet";
+  if (!tokensEl) return;
+  tokensEl.hidden = !tk.n;
+  tokensEl.textContent = tk.n ? (leet ? `tokens:${fmtTokens(tk.n)}` : `${fmtTokens(tk.n)} tokens`) : "";
+  tokensEl.title = `${tk.n.toLocaleString()} tokens across ${tk.sessions} session${tk.sessions === 1 ? "" : "s"} touched ${state.day === today() ? "today" : "on " + fmtDay(state.day)}`;
 }
 function setShown(next, scrollTo){
   if (!keepOpened(state.opened, state.day, next)) state.opened = null;

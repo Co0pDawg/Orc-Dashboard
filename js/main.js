@@ -7,7 +7,7 @@ import {$, toggle, render, fitCols, startBoard, setDay, today, visible, doneOnDa
 import {hashDay, pageHash, t12} from "./util.js";
 import {createConn, connText, showNotice} from "./conn.js";
 import {snapDocs, prunedShown} from "./model.js";
-import {renderChooser, initChooser, openSearch} from "./chooser.js";
+import {renderChooser, renderTokens, initChooser, openSearch} from "./chooser.js";
 import {keepOpened} from "./search.js";
 import {initLayoutEdit} from "./layout-edit.js";
 import {initSettings} from "./settings.js";
@@ -68,7 +68,7 @@ async function boot(){
     state.conn.ok("cards");
     const before = chipKey();
     state.cards = snapDocs(snap).map(d => ({_id: d.id, ...d.data}));
-    if (chipKey() !== before) renderChooser();
+    if (chipKey() !== before) renderChooser(); else renderTokens();
     render(); renderTime();
     // ponytail: a short wait lets the per-session card subscriptions paint before the first-visit tour looks for targets.
     setTimeout(autoTour, 400);

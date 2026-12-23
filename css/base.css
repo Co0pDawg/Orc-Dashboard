@@ -13,7 +13,8 @@
 body:not([data-view="board"]) .bar-row2{display:none}
 .tokens{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px;font-weight:600}
 .tokens[hidden]{display:none}
-.tokens + .clock{margin-left:0}
+/* Only a shown total takes over the push to the right; a hidden one leaves it to the clock. */
+.tokens:not([hidden]) + .clock{margin-left:0}
 .clock{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:13px}
 .skin{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;user-select:none}
 .skin input{appearance:none;-webkit-appearance:none;margin:0;width:40px;height:22px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
@@ -334,8 +335,8 @@ body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
   /* 16px, or iOS Safari zooms the page on focus. */
   .wrap input,.wrap select,.wrap textarea{font-size:16px}
 
-  /* Bar: one row of name, tabs, gear and ?; the clock gives up its place. */
-  .clock{display:none}
+  /* Bar: one row of name, tabs, gear and ?; the clock and the day's tokens give up their place. */
+  .clock,.tokens{display:none}
   .bar-row1{gap:6px}
   .bar-row1 > :first-child{margin-right:auto}
   .bar-row2{gap:6px;align-items:flex-start}

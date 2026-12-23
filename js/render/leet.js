@@ -1,6 +1,6 @@
 // 1337 skin markup. Strings only: nothing here touches the DOM.
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
-import {WORD, knownState, cardState, stagesOf, stageSince, subsOf, lastAt, tone, progress, logId} from "../model.js";
+import {WORD, knownState, cardState, stagesOf, stageSince, subsOf, lastAt, tone, progress, logId, tokensText} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 
 /** The activity log pane's body, oldest first with a cursor on the last line. */
@@ -18,7 +18,7 @@ export function leetLog(events, updated, live, sid, cards){
 export function leetCard(c, sess, min){
   const s = cardState(c), name = cardName(c);
   const plan = stagesOf(c).map((x, i) => `<li class="${knownState(x.state) ? esc(x.state) : "unknown"}"><span class="n">${i + 1}.</span><span class="k">${esc(x.label)}</span><span class="s">${esc(knownState(x.state) ? WORD[x.state] : "? " + x.state)}${x.state === "active" || x.state === "rework" ? " " + sinceHtml(x.started || c.updated) : ""}</span></li>`).join("");
-  const kv = [["agent", c.agent], ["tokens", c.tokens], ["commit", c.commit]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+  const kv = [["agent", c.agent], ["tokens", tokensText(c)], ["commit", c.commit]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
   return `<div class="ph">
       ${c.updated ? `<time>${esc(t12Or(c.updated))}</time>` : ""}
       ${c.task ? idLink(c.task, ticketUrl(c.task, sess, "task"), "id") : ""}
