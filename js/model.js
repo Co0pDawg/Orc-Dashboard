@@ -148,10 +148,8 @@ export function sprintOf(d){
 }
 // Minutes are whole and rounded down, like every other elapsed time here. `past` compares milliseconds, so the warning
 // starts at the deadline (start plus clock) and not a minute after it.
-/**
- * The sprint clock at nowMs, or frozen at `completed`: {clock, minutes, left, over, past, pct (0-100), core, finished}.
- * null without a usable start or length; `minutes` is null when `completed` is set but unreadable, so it never counts on.
- */
+// null without a usable start or length; `minutes` is null when `completed` is set but unreadable, so it never counts on.
+/** The sprint clock at nowMs, or frozen at `completed`: {clock, minutes, left, over, past, pct (0-100), core, finished}. */
 export function sprintClock(sprint, completed, nowMs){
   const {clock} = sprint, start = Date.parse(sprint.start), finished = !!completed;
   if (typeof clock !== "number" || !(clock > 0 && clock < Infinity) || isNaN(start)) return null;
