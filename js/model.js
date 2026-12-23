@@ -158,3 +158,29 @@ export function sprintClock(sprint, completed, nowMs){
   const gap = n => Math.max(0, +n.toFixed(1)); // a clock of 7.5 min must not print a float's tail
   return {clock, minutes, left: gap(clock - minutes), over: past ? gap(minutes - clock) : 0, past, pct: Math.min(100, ms / (clock * 600)), core: whole(since(Date.parse(sprint.coreComplete))), finished};
 }
+
+// A card's `tokens` should be a number, but writers have also stored text ("41k", "builder 305735 + refuter 174644",
+// "324k (105.6k builder, 128k refuter)") and one count per agent ({builder: 347951, refuter: 212297}).
+const scaled = (n, unit) => Math.round(Number(n.replace(/,/g, "")) * ({k: 1e3, m: 1e6}[(unit || "").toLowerCase()] || 1));
+// One number, with or without words around it. Beside other words a number under 1,000 is not a count ("12 files").
+function textTokens(text){
+  const m = /^(\D*\s)?(\d[\d,]*(?:\.\d+)?)\s*([km])?(\s\D*)?$/i.exec(text.trim());
+  if (!m) return 0;
+  const n = scaled(m[2], m[3]), bare = !m[1] && /^(\s*tokens?\s*)?$/i.test(m[4] || "");
+  return bare || n >= 1000 ? n : 0;
+}
+/** A card's tokens as one number: text and per-agent counts are added up, anything unreadable is 0. */
+export function tokenCount(c){
+  const v = c && c.tokens;
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? v : 0;
+  // A bracket breaks down the count before it, and a semicolon starts a remark, so neither is added.
+  if (typeof v === "string") return v.replace(/\([^)]*\)/g, " ").split(";")[0].split("+").reduce((n, part) => n + textTokens(part), 0);
+  if (v && typeof v === "object" && !Array.isArray(v)) return Object.values(v).reduce((n, x) => n + (x && typeof x === "object" ? 0 : tokenCount({tokens: x})), 0);
+  return 0;
+}
+/** A card's tokens as its pane shows them: a per-agent object as "builder 347951 + refuter 212297", anything else as stored. */
+export const tokensText = c => { const v = c && c.tokens; return v && typeof v === "object" ? Object.entries(v).filter(([, n]) => typeof n !== "object").map(([k, n]) => `${k} ${n}`).join(" + ") : v; };
+/** Total tokens over a list of cards. */
+export const sumTokens = cards => listOf(cards).reduce((n, c) => n + tokenCount(c), 0);
+/** A token count short for the bar: 950, 41.2k, 1.35M. */
+export const fmtTokens = n => n >= 999950 ? `${+(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(1)}k` : n >= 1e3 ? `${+(n / 1e3).toFixed(2)}k` : String(n);

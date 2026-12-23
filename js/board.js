@@ -1,5 +1,5 @@
 // The session stack: one block per shown session (header + pane grid), live timers, and column fitting.
-import {cardState, isDone, visibleSessions, doneCount, touchedOn, liveIds, logId, isLog, mergeOrder, eventsOf, snapDocs, QUIET_MS} from "./model.js";
+import {cardState, isDone, visibleSessions, doneCount, touchedOn, liveIds, logId, isLog, mergeOrder, eventsOf, snapDocs, sumTokens, QUIET_MS} from "./model.js";
 import {ago, esc, untilText} from "./util.js";
 import {state} from "./state.js";
 import {saveLayout, saveFold, saveHideDone} from "./prefs.js";
@@ -28,6 +28,8 @@ export const visible = () => {
 };
 /** The Show finished count for the selected day. */
 export const doneOnDay = () => doneCount(state.sessions, state.doneWhen, onDay, past());
+/** Total tokens over every card of the sessions touched on the selected day, and how many sessions that is. */
+export const dayTokens = () => { const ids = new Set(state.sessions.filter(onDay).map(s => s.id)); return {n: sumTokens(state.cards.filter(c => ids.has(c.session))), sessions: ids.size}; };
 /** Whether a session is finished under the viewer's setting. */
 export const doneNow = s => isDone(s, state.doneWhen);
 /** Session ids the stack shows right now. */

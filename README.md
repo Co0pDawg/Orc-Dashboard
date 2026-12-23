@@ -66,7 +66,7 @@ The sections below are read by agents at run time; their headings are linked by 
 | `js/render/shared.js`, `sleek.js`, `leet.js` | HTML strings for panes, logs and headers |
 | `js/render/sprint.js` | HTML strings for the sprint panel in a session's header, for both skins |
 | `js/board.js` | Session views, tiles, `render()`, timers, column fitting, Sortable per view |
-| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
+| `js/chooser.js` | The two-row top bar: row 1 is the name, the Board / Time tabs, the day's total tokens (the sum of `tokens` over the cards of the sessions touched on the selected day; hidden when 0 and at phone width), clock, gear and `?`; row 2 (day control, search, session chips, Show finished) shows only on pages that opt in (today only Board; `css/base.css`) |
 | `js/search.js` | Pure session search: matching, ranking and each session's last-touched time |
 | `js/layout-edit.js` | Per-pane edit mode (the ✎ on each pane): move/resize, corner drag, grip keys, Esc; session reorder; Settings > Layout resets and the undo toast |
 | `css/palettes.css`, `js/palettes.js` | GENERATED color schemes (`npm run palettes` from `dev/palettes.json`); never edit by hand |
@@ -123,7 +123,7 @@ Two backends take the same data. Which one a machine uses: `~/.claude/board.loca
 | **Timeline upload**: at the Start of every orchestrated task, and when the user says "sync my timeline" | For each file in `~/.claude/timeline-sync/pending/` (`timeline-<date>.json`, built every 15 minutes by the worklog's scheduled sync), `get` `timeline/<date>`, then `set` it with `file_path` = that file, pinned to `if_version` when the doc exists, and delete the file after the write succeeds. A session with only `db_write` cannot send a file: inline a doc under 64 KB, otherwise leave the file pending for a session with ArtifactData and tell the user. See the worklog README, "Uploading". |
 | **PR refresh**: at the Start of every orchestrated task | For each session with `completed` whose `pr.status` is not final (`completed`, `merged`, `closed` or `abandoned`), read the PR with the host's own tooling (for a GitHub PR: `gh pr view <id> --repo <owner/repo> --json isDraft,state`, where MERGED is `completed` and CLOSED is `abandoned`) and write `pr.status`: `draft` while `isDraft`, else its `status`. One batch for all of them; skip when nothing changed. |
 
-`tokens` and `note` are card fields. The page never shows them inside a stage entry.
+`tokens` and `note` are card fields. The page never shows them inside a stage entry. Write `tokens` as one number, the card's total: the page adds it up for the session's header and for the day in the top bar. It also reads a count per agent (`{"builder": 347951, "refuter": 212297}`) and text such as `41k` or `builder 305735 + refuter 174644`; text it cannot read counts as 0.
 
 A card at Start, exactly in this shape (stages is an array in plan order, never an object):
 
