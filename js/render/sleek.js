@@ -2,6 +2,7 @@
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, schedHtml, idLink, cardName} from "./shared.js";
+import {sprintHtml} from "./sprint.js";
 
 /** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function sleekCard(c, sess, min){
@@ -44,6 +45,6 @@ export function sleekHead(sess, cards){
       ${prHtml(s.pr, false)}
     </div>
     <div class="rail"><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span>${p.done} of ${p.all} stages done · ${p.ticketsDone} of ${p.tickets} tickets</span></div>
-    ${s.now ? `<div class="now"><span class="lbl">Now</span><span>${esc(s.now)}</span></div>` : ""}
+    ${s.now ? `<div class="now"><span class="lbl">Now</span><span>${esc(s.now)}</span></div>` : ""}${sprintHtml(sess, false)}
   </div>`;
 }

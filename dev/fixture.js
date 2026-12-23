@@ -14,7 +14,19 @@ const S = {
  ,
   // A session on another tracker: `links` builds its ticket links, and its PR is on github.com.
   {id:"2026-10-19-widgets-export", title:"CSV export for widgets", ticket:"WID-42", links:{ticket:"https://github.com/example/widgets/issues/{id}"}, branch:"feature/wid-42-csv-export", status:"review", started:iso(70), updated:iso(6), pr:{id:318, url:"https://github.com/example/widgets/pull/318", status:"open"},
-   events:[{at:iso(65),text:"Spec written for 1 task"},{at:iso(50),text:"Builder dispatched on WID-42",card:"c8"},{at:iso(12),text:"PR opened"}]}
+   events:[{at:iso(65),text:"Spec written for 1 task"},{at:iso(50),text:"Builder dispatched on WID-42",card:"c8"},{at:iso(12),text:"PR opened"}]},
+  // A build sprint with its clock running, and a finished bug hunt (no requirements to meet).
+  {id:"2026-10-19-parcel-tracker-sprint", title:"Parcel tracker API", branch:"sprint/parcel-tracker", status:"building", started:iso(18.5), updated:iso(1), now:"S2: late parcel report",
+   events:[{at:iso(17),text:"Requirements agreed"},{at:iso(9),text:"Core complete"},{at:iso(4),text:"A late parcel counted as delivered"}],
+   sprint:{kind:"build", clock:60, start:iso(18.5), deadline:iso(-41.5), coreComplete:iso(9),
+    acs:[{id:"AC-1",text:"Register a parcel with a sender and an address",status:"met"},{id:"AC-2",text:"Each scan adds a dated step to the parcel's history",status:"met"},{id:"AC-3",text:"List the parcels that are past their promised date",status:"not met"}],
+    tests:{passed:21,total:23}, hidden:{found:3,total:5},
+    catches:[{at:iso(12),title:"Two scans in one second were stored in the wrong order",detail:"The history sorted by time alone.",caughtBy:"The history test",fix:"Sort by time, then by scan number.",guard:"test_ac2_same_second_scans_keep_their_order"},
+     {at:iso(4),title:"A late parcel counted as delivered",detail:"The report read the last step's date, not its kind."}]}},
+  {id:"2026-10-19-ledger-bug-hunt", title:"Bug hunt in the ledger service", status:"Done", started:iso(130), updated:iso(78), completed:iso(78), now:"1 bug fixed",
+   events:[{at:iso(110),text:"Rounding lost a cent on split payments"},{at:iso(78),text:"Hunt finished"}],
+   sprint:{kind:"bug-hunt", clock:60, start:iso(130), deadline:iso(70), tests:{passed:44,total:44},
+    catches:[{at:iso(110),title:"Rounding lost a cent on split payments",detail:"Each share was rounded down.",caughtBy:"A new test over 1,000 random splits",fix:"The last share takes the remainder.",guard:"test_split_shares_add_up"}]}}
  ],
  cards: [
   {id:"c1", session:"2026-10-19-acmeapp-search", order:1, ticket:"17983", task:"18000", kind:"Task", title:"Customer results as cards", agent:"builder (opus)", tokens:"182k", commit:"5a7f13d4b", stages:st(["Spec","done"],["Build","done"],["Refute","done"],["Commit","done"]), updated:iso(30)},
@@ -25,6 +37,9 @@ const S = {
   ,{id:"c6", session:"2026-10-14-acmeapp-peer-review", order:2, ticket:"18004", kind:"Task", title:"Fee rounding fixes", stages:st(["Build","done"],["Refute","done"]), updated:"2026-10-19T14:50:00-04:00", progress:[{at:"2026-10-19T13:25:00-04:00",text:"spec read, 3 files in scope"},{at:"2026-10-19T14:05:00-04:00",text:"filtered tests 12/12 pass"}]}
   ,{id:"c7", session:"2026-10-14-acmeapp-peer-review", order:1, ticket:"18004", kind:"Task", title:"Fee rounding tests", stages:st(["Build","done"],["Refute","done"]), updated:"2026-10-14T11:05:00-04:00"}
   ,{id:"c8", session:"2026-10-19-widgets-export", order:1, ticket:"WID-42", kind:"Task", title:"Export widgets as CSV", agent:"builder", stages:st(["Build","done"],["Refute","done"],["PR","active",12]), updated:iso(6), progress:[{at:iso(45),text:"Build green"},{at:iso(30),text:"Filtered tests 12/12 pass"}]}
+  ,{id:"2026-10-19-parcel-tracker-sprint-s1", session:"2026-10-19-parcel-tracker-sprint", order:1, task:"S1", kind:"Slice", title:"Register and scan parcels", stages:st(["Build","done"],["Review","done"]), updated:iso(9)}
+  ,{id:"2026-10-19-parcel-tracker-sprint-s2", session:"2026-10-19-parcel-tracker-sprint", order:2, task:"S2", kind:"Slice", title:"Late parcel report", stages:st(["Build","active",8],["Review","pending"]), updated:iso(1)}
+  ,{id:"2026-10-19-ledger-bug-hunt-b1", session:"2026-10-19-ledger-bug-hunt", order:1, task:"B1", kind:"Bug", title:"Split payments lose a cent", stages:st(["Fix","done"]), updated:iso(80)}
  ]};
 // timeline/<date> docs as the sync writes them (EDT all October). Oct 19 mirrors the real day: three APP tickets across
 // parallel sessions, an UNKNOWN stretch, a turn with no stop (16:30), an evening turn (UTC next day) and a 23:54 fragment.

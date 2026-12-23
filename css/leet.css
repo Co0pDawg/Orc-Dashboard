@@ -59,6 +59,17 @@
 .leet .facts b{color:var(--t-ink);font-weight:500}
 .leet .now{color:var(--t-amber)}
 .leet .now::before{content:"» "}
+.leet .sprint{gap:4px;margin-top:6px;padding:6px 10px 8px;border:1px solid var(--t-faint);border-radius:var(--t-r);background:var(--t-pane)}
+.leet .sprint h2{font-size:13.5px}
+.leet .sprint h2::before{content:"## ";color:var(--t-dim)}
+.leet .sp-time{font-weight:500}
+.leet .sp-line span,.leet .sp-list time,.leet .sp-list dt{color:var(--t-dim)}
+.leet .sp-bar{background:var(--t-faint)}
+.leet .sp-bar i{background:var(--t-green)}
+.leet .over .sp-bar i{background:var(--t-amber)}
+.leet .over .sp-time,.leet .sp-warn{color:var(--t-amber)}
+.leet .sp-met{color:var(--t-green)}
+.leet .sp-list{padding:2px 0 4px 10px;border-left:1px solid var(--t-faint)}
 .leet .meter{font-variant-numeric:tabular-nums;color:var(--t-dim);white-space:pre-wrap;overflow-wrap:anywhere}
 .leet .meter b{color:var(--t-green);font-weight:400}
 .leet .sess{border:1px solid var(--t-faint);padding:8px 12px 12px;border-radius:var(--t-r)}
@@ -101,7 +112,7 @@
 .leet .feed li.sub span{opacity:.9}
 .leet .more{color:var(--t-dim);padding:0 2px;min-height:20px}
 .leet .more:hover{color:var(--t-bar)}
-.leet .cfold,.leet .pedit{min-height:24px}
+.leet .cfold,.leet .pedit,.leet .sp-more{min-height:24px}
 /* the toggle leads the header line, so a long status never pushes it onto its own row */
 .leet .ph .cfold,.leet .ph .pedit{order:-1;padding-left:0}
 .leet .more:focus-visible{outline:1px solid var(--t-lime);outline-offset:1px}

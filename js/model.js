@@ -131,3 +131,32 @@ export function mergeOrder(prev, next){
 // An empty snapshot (first load before data, a server restarted on an empty dir) says nothing about which sessions exist.
 /** The saved selection minus ids no session has; unchanged when there are no sessions at all. */
 export const prunedShown = (shown, sessions) => sessions.length ? shown.filter(id => sessions.some(x => x.id === id)) : shown;
+// A sprint is optional and mirrored from another tool's files, so each part is read on its own: a malformed one is dropped
+// (or reads "not recorded") and the rest still shows.
+const words = v => typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
+const counts = (o, a, b) => o && [o[a], o[b]].every(n => Number.isInteger(n) && n >= 0) ? {[a]: o[a], [b]: o[b]} : null;
+/** A session doc's `sprint`, cleaned: every text a string, every list an array, bad counts null; null when it has none. */
+export function sprintOf(d){
+  const s = d && d.sprint;
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  return {
+    bugHunt: s.kind === "bug-hunt", clock: s.clock, start: words(s.start), coreComplete: words(s.coreComplete),
+    acs: listOf(s.acs).map(a => ({id: words(a.id), text: words(a.text), status: words(a.status) || "not recorded"})).filter(a => a.id || a.text),
+    tests: counts(s.tests, "passed", "total"), hidden: counts(s.hidden, "found", "total"),
+    catches: listOf(s.catches).map(c => ({at: words(c.at), title: words(c.title), detail: words(c.detail), caughtBy: words(c.caughtBy), fix: words(c.fix), guard: words(c.guard)})).filter(c => c.title || c.detail),
+  };
+}
+// Minutes are whole and rounded down, like every other elapsed time here. `past` compares milliseconds, so the warning
+// starts at the deadline (start plus clock) and not a minute after it.
+/**
+ * The sprint clock at nowMs, or frozen at `completed`: {clock, minutes, left, over, past, pct (0-100), core, finished}.
+ * null without a usable start or length; `minutes` is null when `completed` is set but unreadable, so it never counts on.
+ */
+export function sprintClock(sprint, completed, nowMs){
+  const {clock} = sprint, start = Date.parse(sprint.start), finished = !!completed;
+  if (typeof clock !== "number" || !(clock > 0 && clock < Infinity) || isNaN(start)) return null;
+  const since = t => isNaN(t) ? null : Math.max(0, t - start), whole = ms => ms === null ? null : Math.floor(ms / 60000);
+  const ms = since(finished ? Date.parse(completed) : nowMs), minutes = whole(ms), past = ms > clock * 60000;
+  const gap = n => Math.max(0, +n.toFixed(1)); // a clock of 7.5 min must not print a float's tail
+  return {clock, minutes, left: gap(clock - minutes), over: past ? gap(minutes - clock) : 0, past, pct: Math.min(100, ms / (clock * 600)), core: whole(since(Date.parse(sprint.coreComplete))), finished};
+}

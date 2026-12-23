@@ -7,6 +7,8 @@ import {paneName, sessionTitle, editChrome, editBtn, emptyHtml, sessMover, hideD
 import {sleekCard, sleekLog, sleekHead} from "./render/sleek.js";
 import {leetCard, leetLog, leetHead} from "./render/leet.js";
 import {ymd} from "./time/render.js";
+import {sprintClock} from "./model.js";
+import {sprintClockText} from "./render/sprint.js";
 
 /** Element by id. */
 export const $ = id => document.getElementById(id);
@@ -43,12 +45,18 @@ function toggleFold(sid){
 const headHtml = (sess, cards) => state.skin === "leet" ? leetHead(sess, cards) : sleekHead(sess, cards);
 
 /* ---------- live timers ---------- */
-/** Refreshes every [data-since] span in place. */
+/** Refreshes every [data-since] and [data-until] span and every running sprint clock in place. */
 function tickSince(){
   document.querySelectorAll("[data-until]").forEach(el => { el.textContent = untilText(el.dataset.until); });
   document.querySelectorAll("[data-since]").forEach(el => {
     el.textContent = el.dataset.prefix + ago(el.dataset.since);
     if (el.hasAttribute("data-quiet")) el.classList.toggle("stale", Date.now() - new Date(el.dataset.since) > QUIET_MS);
+  });
+  document.querySelectorAll("[data-sprint-start]").forEach(el => {
+    const c = sprintClock({start: el.dataset.sprintStart, clock: Number(el.dataset.sprintMin)}, null, Date.now());
+    el.querySelector(".sp-time").textContent = sprintClockText(c);
+    el.querySelector(".sp-bar i").style.width = c.pct + "%";
+    el.classList.toggle("over", c.past);
   });
 }
 /** Refreshes the timers and the header clock. */
@@ -222,8 +230,11 @@ export function render(){
     v.hide.setAttribute("aria-pressed", String(hid));
     v.hide.textContent = hideDoneText(nDone, state.skin === "leet");
     v.hide.title = hid ? "Show this session's finished cards" : "Hide this session's finished cards";
+    // A live snapshot rewrites the header, so a focused sprint toggle in it gets focus back.
+    const sub = v.summary.contains(document.activeElement) && document.activeElement.dataset.subs;
     try { v.summary.innerHTML = headHtml(sess, v.cards); }
     catch (err){ console.error("Orc-istrator: header", sess.id, err); v.summary.innerHTML = `<p class="note">This session's header could not be shown: ${esc(err.message)}</p>`; }
+    if (sub) v.summary.querySelector(`[data-subs="${CSS.escape(sub)}"]`)?.focus({preventScroll: true});
     renderTiles(v, sess);
   });
   // A pane or session that left the screen (Hide done, a day change, a hidden session) leaves edit mode.

@@ -2,6 +2,7 @@
 import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {WORD, knownState, cardState, stagesOf, stageSince, subsOf, lastAt, tone, progress, logId} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, schedHtml, idLink, cardName} from "./shared.js";
+import {sprintHtml} from "./sprint.js";
 
 /** The activity log pane's body, oldest first with a cursor on the last line. */
 export function leetLog(events, updated, live, sid, cards){
@@ -47,6 +48,6 @@ export function leetHead(sess, cards){
         ${prHtml(s.pr, true)}
       </div>
       <div class="meter" role="progressbar" aria-valuenow="${p.done}" aria-valuemin="0" aria-valuemax="${p.all}">[<b>${"#".repeat(fill)}</b>${".".repeat(width - fill)}] ${p.done}/${p.all} stages · ${p.ticketsDone}/${p.tickets} tickets</div>
-      ${s.now ? `<div class="now">${esc(s.now)}</div>` : ""}
+      ${s.now ? `<div class="now">${esc(s.now)}</div>` : ""}${sprintHtml(sess, true)}
     </div>`;
 }

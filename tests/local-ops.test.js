@@ -197,6 +197,23 @@ test("lint: one warning per contract rule", () => {
   assert.deepEqual(lint("cards", {...ok, session: "s2"}), []); // without the server-side check
 });
 
+test("lint: a sprint that follows the contract is silent; each malformed part gets one warning", () => {
+  const at = "2026-11-15T19:07:00-05:00", ok = {title: "t", updated: at};
+  const least = {kind: "bug-hunt", clock: 7.5, start: at, deadline: at};
+  const full = {...least, kind: "build", coreComplete: at, acs: [{id: "AC-1", text: "x", status: "met"}, {id: "AC-2", text: "y", status: "not met"}],
+    tests: {passed: 0, total: 0}, hidden: {found: 1, total: 2}, catches: [{at, title: "x"}, {at, title: "x", detail: "d", caughtBy: "c", fix: "f", guard: "g"}]};
+  for (const sprint of [least, full, {...least, acs: [], catches: []}]) assert.deepEqual(lint("sessions", {...ok, sprint}), []);
+  assert.deepEqual(lint("sessions", ok), []);
+  const one = (part, re) => { const w = lint("sessions", {...ok, sprint: {...full, ...part}}); assert.equal(w.length, 1, JSON.stringify([part, w])); assert.match(w[0], re); };
+  for (const sprint of [null, [], "x"]) assert.deepEqual(lint("sessions", {...ok, sprint}), ["sprint is not an object"]);
+  one({kind: "spike"}, /sprint\.kind "spike"/); one({kind: undefined}, /sprint\.kind/);
+  for (const clock of [0, -5, "60", undefined]) one({clock}, /sprint\.clock/);
+  one({start: "noon"}, /sprint\.start/); one({start: undefined}, /sprint\.start/); one({deadline: undefined}, /sprint\.deadline/); one({coreComplete: "2026-11-15T19:07:00"}, /sprint\.coreComplete/);
+  one({acs: "x"}, /sprint\.acs is not an array/); one({acs: [null]}, /sprint\.acs\[0\]/); one({acs: [full.acs[0], {id: "AC-2", text: "y", status: "done"}]}, /sprint\.acs\[1\]/); one({acs: [{id: "AC-1", status: "met"}]}, /sprint\.acs\[0\]/);
+  one({tests: {passed: 4}}, /sprint\.tests/); one({tests: 4}, /sprint\.tests/); one({hidden: {found: "1", total: 2}}, /sprint\.hidden/);
+  one({catches: 5}, /sprint\.catches is not an array/); one({catches: [5]}, /sprint\.catches\[0\]/); one({catches: [{title: "x"}]}, /sprint\.catches\[0\]/); one({catches: [{at}]}, /sprint\.catches\[0\]/); one({catches: [{at, title: "x", fix: 3}]}, /sprint\.catches\[0\]/);
+});
+
 test("cli: delete --cascade removes the session and its cards in one batch; without it, a warning names the orphans", async () => {
   await session("s-del");
   const r = ok(await run(["delete", "sessions/s-del", "--cascade"]));
