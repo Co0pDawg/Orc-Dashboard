@@ -14,9 +14,9 @@ const R = {sid: "", html: "", fresh: true, items: []};
 const active = () => document.body.dataset.view === "report";
 
 const parse = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content; };
-// What makes two nodes the same one: an item's key, a list row's or a code place's words, else the tag and first class.
+// What makes two nodes the same one: an item's key, a list row's words, a code place's or a code box's heading, else the tag and first class.
 const keyOf = n => n.dataset?.rpKey ?? n.dataset?.rpJump;
-const kind = n => n.nodeType === 1 ? `${n.localName}|${keyOf(n) ?? (n.localName === "li" ? n.textContent : n.matches(".rp-code-entry") ? n.firstChild.textContent : n.classList[0] ?? "")}` : n.nodeName;
+const kind = n => n.nodeType === 1 ? `${n.localName}|${keyOf(n) ?? (n.localName === "li" ? n.textContent : n.matches(".rp-code-entry,.rp-pane") ? n.firstChild.textContent : n.classList[0] ?? "")}` : n.nodeName;
 // Left-over nodes of one tag pair up in order, but an item only with itself renamed or given other ids.
 const near = (a, b) => {
   if (a.nodeName !== b.nodeName || !keyOf(a) !== !keyOf(b)) return false;

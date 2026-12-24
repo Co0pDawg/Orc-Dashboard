@@ -43,7 +43,7 @@ More on the board, its data model and when it is written: the [wiki page](https:
 
 ## How it is built
 
-Static ES modules loaded straight by the page: no build step and no dependencies. Pure logic (card state, search, time entries) is kept apart from rendering so it can be tested; `npm test` runs 277 `node:test` tests. The code rules (structure, styles, state and storage, rendering, accessibility, comments) are in [STANDARDS.md](STANDARDS.md).
+Static ES modules loaded straight by the page: no build step and no dependencies. Pure logic (card state, search, time entries) is kept apart from rendering so it can be tested; `npm test` runs 278 `node:test` tests. The code rules (structure, styles, state and storage, rendering, accessibility, comments) are in [STANDARDS.md](STANDARDS.md).
 
 ---
 

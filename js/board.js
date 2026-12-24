@@ -170,6 +170,7 @@ function openView(sid){
   fold.type = "button"; fold.setAttribute("aria-controls", tiles.id);
   fold.addEventListener("click", () => toggleFold(sid));
   const mover = mk("span", "mover"), hide = mk("button", "btn hide-done"), sedit = mk("button", "btn sedit"), rep = mk("a", "btn rep-link");
+  rep.dataset.reportLink = "";
   hide.type = "button"; sedit.type = "button"; sedit.dataset.sedit = sid; sedit.title = "Edit position";
   hide.addEventListener("click", () => {
     if (state.hideDone[sid]) delete state.hideDone[sid]; else state.hideDone[sid] = true;

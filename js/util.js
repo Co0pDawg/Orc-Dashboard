@@ -17,6 +17,7 @@ export function ticketUrl(id, sess, kind = "ticket"){
   const s = String(id).trim();
   const L = sess.links && typeof sess.links === "object" ? sess.links : {}, pick = k => typeof L[k] === "string" && L[k].trim() ? L[k] : "";
   const tpl = (kind === "task" && pick("task")) || pick("ticket");
+  try { encodeURIComponent(s); } catch { return ""; } // half of a surrogate pair cannot be encoded
   if (tpl) return httpsUrl(tpl) && httpsUrl(tpl.replace(/\{id\}/g, encodeURIComponent(s)));
   return githubItemUrl(s, sess.github) || adoItemUrl(s, sess.ado);
 }

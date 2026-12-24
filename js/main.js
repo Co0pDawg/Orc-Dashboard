@@ -57,7 +57,7 @@ function route(){
   if (!left) return;
   // Back from a report: to the same place on the board, on the link that opened it.
   scrollTo(0, boardY); boardY = 0;
-  if (left.focused) document.querySelector(`.sess[data-sid="${CSS.escape(left.sid)}"] .rep-link`)?.focus({preventScroll: true});
+  if (left.focused) document.querySelector(`.sess[data-sid="${CSS.escape(left.sid)}"] [data-report-link]`)?.focus({preventScroll: true});
   // The first-visit tour never starts over a report, so it gets its chance here; before the sessions load, their snapshot starts it.
   if (state.sessionsLoaded) setTimeout(autoTour, 400);
 }
@@ -126,7 +126,7 @@ document.querySelector(".views").addEventListener("click", e => {
 });
 // A session's Report link sets the hash itself: followed natively it would resolve against a <base> and leave the page.
 $("stack").addEventListener("click", e => {
-  const a = e.target.closest(".rep-link"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest("[data-report-link]"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   try { location.hash = a.getAttribute("href"); } catch {}
   go();

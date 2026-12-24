@@ -162,6 +162,7 @@ body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,bod
 .report-view .sp-list em{white-space:normal}
 /* The two links that look like buttons (this page's Back, a session header's Report). */
 a.rp-back,a.rep-link{text-decoration:none;box-sizing:border-box}
+a.rp-loc,.rp-ids a{display:inline-flex;align-items:center;min-width:24px;min-height:24px}
 .rp-top{display:flex;align-items:center;gap:10px}
 .rp-head{display:grid;gap:12px;min-width:0}
 .rp-title{margin:0;overflow-wrap:anywhere}

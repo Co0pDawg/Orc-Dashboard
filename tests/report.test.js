@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {reportHash, hashReport, hashDay, hashTime, isReportHash, dayOf, rollHash, githubFileUrl} from "../js/util.js";
+import {ticketUrl, reportHash, hashReport, hashDay, hashTime, isReportHash, dayOf, rollHash, githubFileUrl} from "../js/util.js";
 import {reportOf, renamedKeys} from "../js/model.js";
 import {reportPageHtml, reportLinkInfo} from "../js/render/report.js";
 import {timelineHtml} from "../js/render/timeline.js";
@@ -75,6 +75,7 @@ test("githubFileUrl: links only when github, commit, repo-relative path and line
   );
   assert.ok(githubFileUrl("o/r", "5a7f13d", "a.js", "12-12").endsWith("#L12-L12"), "a range of one line");
   assert.equal(githubFileUrl("o/r", "5a7f13d", "src/\ud800.js", "1"), "", "a name that cannot be encoded gets no link");
+  assert.equal(ticketUrl("\ud800", {github: "o/r"}), "");
   for (const [repo, sha, file, lines, why] of [
     ["", "5a7f13d", "a.js", "1", "missing repo"],
     ["owner", "5a7f13d", "a.js", "1", "repo without slash"],
