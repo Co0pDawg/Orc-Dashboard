@@ -22,6 +22,15 @@
 .sleek .rail span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sleek .now{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:10px;background:var(--accent-soft)}
 .sleek .now .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--accent);flex:none}
+.sleek .sprint{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px}
+.sleek .sprint h2{font-family:var(--f-display);font-weight:600;font-size:15px}
+.sleek .sp-line span,.sleek .sp-list time,.sleek .sp-list dt{color:var(--muted);font-size:12.5px}
+.sleek .sp-bar{border-radius:99px;background:var(--line)}
+.sleek .sp-bar i{border-radius:99px;background:var(--accent)}
+.sleek .over .sp-bar i{background:var(--run)}
+.sleek .over .sp-time,.sleek .sp-warn{color:var(--run-text);font-weight:600}
+.sleek .sp-met{color:var(--ok-text)}
+.sleek .sp-list{padding:4px 0 6px 12px;border-left:2px solid var(--line)}
 .sleek .slot{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;align-content:start}
 .sleek .slot.is-active{border-color:var(--run)}
 .sleek .slot.is-rework{border-color:var(--bad)}

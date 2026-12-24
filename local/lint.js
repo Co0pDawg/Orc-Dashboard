@@ -33,6 +33,7 @@ export function lint(collection, data, {sessionExists} = {}){
       else for (const [k, t] of Object.entries(data.links))
         if (typeof t !== "string" || !t.startsWith("https://") || !t.includes("{id}")) w.push(`links.${k} must be an https:// template containing {id}`);
     }
+    if (data.sprint !== undefined) sprintLint(data.sprint, w);
   } else {
     if (data.stages !== undefined && !isLegacyStages(data.stages)){
       if (!Array.isArray(data.stages)) w.push("stages is not an array of {label, state}");
@@ -46,6 +47,26 @@ export function lint(collection, data, {sessionExists} = {}){
     if (sessionExists && typeof data.session === "string" && !exists(sessionExists, data.session)) w.push(`session ${data.session} does not exist`);
   }
   return w;
+}
+
+// The optional `sprint` mirror. kind, clock, start and deadline are always present; every other part may be absent.
+function sprintLint(s, w){
+  if (!isObj(s)) { w.push("sprint is not an object"); return; }
+  if (s.kind !== "build" && s.kind !== "bug-hunt") w.push(`sprint.kind ${JSON.stringify(s.kind)} is not build or bug-hunt`);
+  if (!(Number.isFinite(s.clock) && s.clock > 0)) w.push(`sprint.clock is not a positive number of minutes: ${JSON.stringify(s.clock)}`);
+  for (const k of ["start", "deadline", "coreComplete"])
+    if (!isIso(s[k]) && !(k === "coreComplete" && s[k] === undefined)) w.push(`sprint.${k} is not an ISO time with offset: ${JSON.stringify(s[k])}`);
+  const each = (k, ok, needs) => {
+    if (s[k] === undefined) return;
+    if (!Array.isArray(s[k])) { w.push(`sprint.${k} is not an array`); return; }
+    s[k].forEach((x, i) => { if (!isObj(x) || !ok(x)) w.push(`sprint.${k}[${i}] needs ${needs}`); });
+  };
+  const str = v => typeof v === "string";
+  each("acs", a => str(a.id) && str(a.text) && (a.status === "met" || a.status === "not met"), "id, text and status met or not met");
+  each("catches", c => isIso(c.at) && str(c.title) && ["detail", "caughtBy", "fix", "guard"].every(k => c[k] === undefined || str(c[k])),
+    "an ISO at with offset and a title; detail, caughtBy, fix and guard are text");
+  for (const [k, a] of [["tests", "passed"], ["hidden", "found"]])
+    if (s[k] !== undefined && !(isObj(s[k]) && [s[k][a], s[k].total].every(n => Number.isInteger(n) && n >= 0))) w.push(`sprint.${k} needs whole numbers ${a} and total`);
 }
 
 // A lookup that throws (an id the store rejects, like "sessions/abc") means the reference is bad: a warning, never an error,

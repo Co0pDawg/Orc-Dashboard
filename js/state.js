@@ -14,7 +14,7 @@ export const state = {
   stackSortable: null, sessFocus: null,
   // Edit mode is per pane: editing holds the pane ids (card ids and "log:<sid>") whose ✎ is on, editSess the session ids.
   editing: new Set(), editSess: new Set(), busy: false, pending: false, cols: 1, refocus: null, chipFocus: null, undoLayout: null, toastTimer: 0,
-  subOpen: new Map(), // "<session id>|<event index>" -> bool (events are append-only, so the index is stable)
+  subOpen: new Map(), // "<session id>|<event index>" (events are append-only, so the index is stable), "<session id>|sprint-acs" or "|sprint-catches" -> bool
   skin: loadSkin(),
   layout: loadLayout(),
   shown: loadShown(),
