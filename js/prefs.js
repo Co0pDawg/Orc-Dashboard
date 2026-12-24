@@ -84,6 +84,12 @@ export const loadLogFull = () => store.get("board.logFull") !== "0";
 /** Saves the full-column log toggle. */
 export const saveLogFull = on => store.set("board.logFull", on ? "1" : "0");
 
+// The activity log's view: every line (default) or the Timeline of main moments.
+/** Whether activity logs show as a Timeline. */
+export const loadTimeline = () => store.get("board.timeline") === "1";
+/** Saves the Timeline toggle. */
+export const saveTimeline = on => store.set("board.timeline", on ? "1" : "0");
+
 // Sessions whose finished cards are hidden {session id: true}.
 /** Per-session hide-finished-cards choices. */
 export const loadHideDone = () => { try { const f = JSON.parse(store.get("board.hideDone")); if (f && typeof f === "object" && !Array.isArray(f)) return f; } catch {} return {}; };

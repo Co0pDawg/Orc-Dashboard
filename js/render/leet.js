@@ -3,17 +3,18 @@ import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {WORD, knownState, cardState, stagesOf, stageSince, subsOf, lastAt, tone, progress, logId, tokensText} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 import {sprintHtml} from "./sprint.js";
+import {viewBtn} from "./timeline.js";
 
-/** The activity log pane's body, oldest first with a cursor on the last line. */
-export function leetLog(events, updated, live, sid, cards){
+/** The activity log pane's body, oldest first with a cursor on the last line; body replaces the list (the Timeline). */
+export function leetLog(events, updated, live, sid, cards, body = null){
   const rows = [];
   events.forEach((e, i) => {
     const subs = subsOf(events, i, cards), key = sid + "|" + i, open = subs.length > 0 && isOpen(key, i, events.length);
     rows.push({cls: tone(e.text), html: `<time>${esc(t12Or(e.at))}</time><span>${esc(e.text)}${subs.length ? " " + subToggle(key, subs.length, open, true) : ""}</span>`});
     if (open) subs.forEach((s, j) => rows.push({cls: "sub " + tone(s.text), html: `<time>${esc(t12Or(s.at))}</time><i class="tree">${j === subs.length - 1 ? "└" : "├"}</i><span>${esc(s.text)}</span>`}));
   });
-  return `<div class="ph">${editBtn(logId(sid), paneName(logId(sid)), true)}<span class="id">activity</span><span>${events.length} events</span>${live ? sinceHtml(lastAt(events, cards), "quiet ", true) : ""}${updated ? `<span class="st">${esc(t12Or(updated))}</span>` : ""}</div>
-    ${rows.length ? `<ol class="feed">${rows.map((r, i) => `<li class="${r.cls}${i === rows.length - 1 ? " cursor" : ""}">${r.html}</li>`).join("")}</ol>` : `<p class="lbl">nothing logged yet</p>`}`;
+  return `<div class="ph">${editBtn(logId(sid), paneName(logId(sid)), true)}<span class="id">activity</span><span>${events.length} events</span>${viewBtn(sid, true)}${live ? sinceHtml(lastAt(events, cards), "quiet ", true) : ""}${updated ? `<span class="st">${esc(t12Or(updated))}</span>` : ""}</div>
+    ${body ?? (rows.length ? `<ol class="feed">${rows.map((r, i) => `<li class="${r.cls}${i === rows.length - 1 ? " cursor" : ""}">${r.html}</li>`).join("")}</ol>` : `<p class="lbl">nothing logged yet</p>`)}`;
 }
 /** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function leetCard(c, sess, min){

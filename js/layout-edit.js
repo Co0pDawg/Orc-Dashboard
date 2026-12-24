@@ -2,7 +2,7 @@
 // the Settings > Layout resets and their undo toast.
 import {clamp} from "./util.js";
 import {state} from "./state.js";
-import {saveLayout, saveCardFold, saveShown} from "./prefs.js";
+import {saveLayout, saveCardFold, saveShown, saveTimeline} from "./prefs.js";
 import {paneName, sessionTitle, isEditing} from "./render/shared.js";
 import {$, stack, say, render, slotEl, setOrder, liveNow} from "./board.js";
 
@@ -113,6 +113,13 @@ export function initLayoutEdit(){
       saveCardFold(state.cardFold);
       say(ids.length > 1 ? `${ids.length} cards in this row ${on ? "minimized" : "expanded"}.` : `${paneName(id)} ${on ? "minimized" : "expanded"}.`); render();
       stack.querySelector(`[data-cardfold="${CSS.escape(id)}"]`)?.focus();
+      return;
+    }
+    const lv = e.target.closest("[data-logview]");
+    if (lv){
+      state.timeline = !state.timeline; saveTimeline(state.timeline);
+      say(state.timeline ? "Activity logs show the timeline." : "Activity logs show every line."); render();
+      stack.querySelector(`[data-logview="${CSS.escape(lv.dataset.logview)}"]`)?.focus();
       return;
     }
     const m = e.target.closest("[data-subs]");

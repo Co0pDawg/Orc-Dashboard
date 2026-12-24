@@ -111,9 +111,16 @@
 .leet .feed li.sub{grid-template-columns:8.5ch 2ch minmax(0,1fr);gap:0 4px}
 .leet .feed li.sub time,.leet .feed .tree{color:var(--t-dim);opacity:.75;font-style:normal}
 .leet .feed li.sub span{opacity:.9}
+.leet .tl-view[aria-pressed="true"]{color:var(--t-bar)}
+.leet .feed .tl-row div > span::before{content:none}
+.leet .tl-tag{color:var(--t-ink)}
+.leet .tl-good .tl-tag{color:var(--t-green)}
+.leet .tl-bad .tl-tag{color:var(--t-red)}
+.leet .tl-run .tl-tag{color:var(--t-amber)}
+.leet .tl-card,.leet .tl-row small,.leet .tl-note{color:var(--t-dim)}
 .leet .more{color:var(--t-dim);padding:0 2px;min-height:20px}
 .leet .more:hover{color:var(--t-bar)}
-.leet .cfold,.leet .pedit,.leet .sp-more{min-height:24px}
+.leet .cfold,.leet .pedit,.leet .sp-more,.leet .tl-view,.leet .tl-notes{min-height:24px}
 /* the toggle leads the header line, so a long status never pushes it onto its own row */
 .leet .ph .cfold,.leet .ph .pedit{order:-1;padding-left:0}
 .leet .more:focus-visible{outline:1px solid var(--t-lime);outline-offset:1px}
