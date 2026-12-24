@@ -60,7 +60,8 @@ export function githubFileUrl(repo, commit, file, lines){
   if (!m) return "";
   const a = Number(m[1]), b = m[2] ? Number(m[2]) : null;
   if (a < 1 || (b !== null && b < a)) return "";
-  const path = file.split("/").map(encodeURIComponent).join("/");
+  let path;
+  try { path = file.split("/").map(encodeURIComponent).join("/"); } catch { return ""; } // half of a surrogate pair cannot be encoded
   return `https://github.com/${r}/blob/${c}/${path}#L${a}${b !== null ? `-L${b}` : ""}`;
 }
 // Board is "#board" on today and "#board-yyyy-MM-dd" on another day; Time's tokens carry the same suffix.

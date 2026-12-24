@@ -33,6 +33,8 @@ function applySkin(){
 let boardY = 0; // where the board was scrolled when a report opened
 function route(){
   const h = location.hash, prev = document.body.dataset.view, rep = hashReport(h);
+  // Kept per history entry. A report opens at its top: restoring its old place on Forward would scroll the board first, and boardY with it.
+  history.scrollRestoration = rep ? "manual" : "auto";
   if (rep){
     // Opening a report keeps the viewer's day untouched; on a direct cold load, seed today so Back and tokens work.
     if (!state.day) setDay(today());
@@ -120,6 +122,13 @@ initTour();
 document.querySelector(".views").addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
   try { location.hash = pageHash(b.dataset.go, state.dayPicked && state.day, today()); } catch {}
+  go();
+});
+// A session's Report link sets the hash itself: followed natively it would resolve against a <base> and leave the page.
+$("stack").addEventListener("click", e => {
+  const a = e.target.closest(".rep-link"); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  try { location.hash = a.getAttribute("href"); } catch {}
   go();
 });
 addEventListener("hashchange", go);

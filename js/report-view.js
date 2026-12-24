@@ -9,14 +9,14 @@ import {reportPageHtml} from "./render/report.js";
 import {startMotion, refreshMotion, stopMotion, resizeBox, jumpTo} from "./report-motion.js";
 
 const view = $("report-view");
-// fresh: this visit has not shown the session itself yet, only "Loading". keys: the items of the last readable report.
-const R = {sid: "", html: "", fresh: true, keys: []};
+// fresh: this visit has not shown the session itself yet, only "Loading". items: those of the last readable report.
+const R = {sid: "", html: "", fresh: true, items: []};
 const active = () => document.body.dataset.view === "report";
 
 const parse = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content; };
-// What makes two nodes the same one: an item's key, a list row's words, else the tag and first class.
+// What makes two nodes the same one: an item's key, a list row's or a code place's words, else the tag and first class.
 const keyOf = n => n.dataset?.rpKey ?? n.dataset?.rpJump;
-const kind = n => n.nodeType === 1 ? `${n.localName}|${keyOf(n) ?? (n.localName === "li" ? n.textContent : n.classList[0] ?? "")}` : n.nodeName;
+const kind = n => n.nodeType === 1 ? `${n.localName}|${keyOf(n) ?? (n.localName === "li" ? n.textContent : n.matches(".rp-code-entry") ? n.firstChild.textContent : n.classList[0] ?? "")}` : n.nodeName;
 // Left-over nodes of one tag pair up in order, but an item only with itself renamed or given other ids.
 const near = (a, b) => {
   if (a.nodeName !== b.nodeName || !keyOf(a) !== !keyOf(b)) return false;
@@ -75,15 +75,22 @@ export function renderReport(hold = true){
   const sess = state.sessions.find(s => s.id === R.sid) || null;
   const cards = sess ? state.cards.filter(c => c.session === sess.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
   const backHash = pageHash("board", state.dayPicked && state.day, today());
-  const keys = reportOf(sess?.data)?.items.map(it => it.key), sub = k => `${R.sid}|item|${k}`;
-  if (keys){
+  const items = reportOf(sess?.data)?.items, sub = k => `${R.sid}|item|${k}`;
+  if (items){
+    // Low starts closed, but an item re-rated to low while it is on screen open stays open.
+    const open = new Set(R.items.filter(it => it.risk !== "low").map(it => it.key));
+    const moved = renamedKeys(R.items.map(it => it.key), items.map(it => it.key));
     // An item given another title or other ids has a new key; what the viewer opened or closed goes with it.
-    for (const [a, b] of renamedKeys(R.keys, keys)) if (state.subOpen.has(sub(a))){ state.subOpen.set(sub(b), state.subOpen.get(sub(a))); state.subOpen.delete(sub(a)); }
-    R.keys = keys;
+    for (const [a, b] of moved){
+      if (state.subOpen.has(sub(a))){ state.subOpen.set(sub(b), state.subOpen.get(sub(a))); state.subOpen.delete(sub(a)); }
+      if (open.has(a)) open.add(b);
+    }
+    for (const it of items) if (it.risk === "low" && open.has(it.key) && !state.subOpen.has(sub(it.key))) state.subOpen.set(sub(it.key), true);
+    R.items = items;
   }
   const html = reportPageHtml({sess, cards, loaded: state.sessionsLoaded, leet: state.skin === "leet", backHash});
   if (html === R.html) return;
-  const f = view.contains(document.activeElement) ? document.activeElement : null;
+  const f = view.contains(document.activeElement) ? document.activeElement : null, item = f?.closest(".rp-item");
   if (R.fresh){
     view.innerHTML = html;
     if (f) view.querySelector(f.hasAttribute("data-report-back") ? "[data-report-back]" : "h1")?.focus({preventScroll: true});
@@ -95,7 +102,7 @@ export function renderReport(hold = true){
     for (const [p, x] of scrolled) if (p.scrollLeft !== x) p.scrollLeft = x;
     back?.();
     // When what had focus is hidden or gone, its item's header takes it, else the title, so a keyboard keeps its place in the page.
-    const to = f && [f, f.closest(".rp-item")?.querySelector(".rp-toggle"), view.querySelector("h1")].find(visible);
+    const to = f && [f, item?.querySelector(".rp-toggle"), view.querySelector("h1")].find(visible);
     if (to && document.activeElement !== to) to.focus({preventScroll: true});
   }
   R.html = html;
@@ -106,7 +113,7 @@ export function renderReport(hold = true){
 export function showReport(sid, entered = false){
   const opening = entered || R.sid !== sid;
   R.sid = sid;
-  if (opening){ Object.assign(R, {html: "", fresh: true, keys: []}); scrollTo(0, 0); }
+  if (opening){ Object.assign(R, {html: "", fresh: true, items: []}); scrollTo(0, 0); }
   renderReport();
   if (opening) view.querySelector("h1")?.focus({preventScroll: true});
 }

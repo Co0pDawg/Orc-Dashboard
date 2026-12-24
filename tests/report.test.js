@@ -74,6 +74,7 @@ test("githubFileUrl: links only when github, commit, repo-relative path and line
     "https://github.com/owner/repo/blob/0123456789abcdef0123456789abcdef01234567/a.js#L12"
   );
   assert.ok(githubFileUrl("o/r", "5a7f13d", "a.js", "12-12").endsWith("#L12-L12"), "a range of one line");
+  assert.equal(githubFileUrl("o/r", "5a7f13d", "src/\ud800.js", "1"), "", "a name that cannot be encoded gets no link");
   for (const [repo, sha, file, lines, why] of [
     ["", "5a7f13d", "a.js", "1", "missing repo"],
     ["owner", "5a7f13d", "a.js", "1", "repo without slash"],
@@ -348,9 +349,9 @@ test("timelineHtml {full: true}: oldest first in both skins, lt-full class, note
       state.subOpen.clear();
       // One day needs no heading. Several get one each, hidden notes included in the count, a bad time in none; the board's Timeline never does.
       assert.ok(!html.includes("lt-day"));
-      const more = {...sess, events: [...events.slice(0, 1), {at: "2026-11-16T09:00:00-05:00", text: "refuter dispatched"}, {at: "soon", text: "builder resumed"}, {at: "2026-11-16T12:00:00-05:00", text: "refuter ACCEPT"}]};
+      const more = {...sess, events: [...events.slice(0, 1), {at: "2026-11-16T10:00:00-05:00", text: "refuter dispatched"}, {at: "soon", text: "builder resumed"}, {at: "2026-11-16T10:05:00-05:00", text: "refuter ACCEPT"}]};
       const days = timelineHtml(more, cards, leet, {full: true});
-      assert.deepEqual([...days.matchAll(/lt-day">([^<]*)|lt-tag">([^<]*)/g)].map(m => m[1] || m[2]), [dayOf(AT), "Builder started", dayOf("2026-11-16T12:00:00-05:00"), "Refuter started", "Builder started", "Refuter passed"]);
+      assert.deepEqual([...days.matchAll(/lt-day">([^<]*)|lt-tag">([^<]*)/g)].map(m => m[1] || m[2]), [dayOf(events[0].at), "Builder started", dayOf("2026-11-16T10:05:00-05:00"), "Refuter started", "Builder started", "Refuter passed"]);
       assert.ok(timelineHtml({...sess, events: [...events, {at: "2026-11-17T09:00:00-05:00", text: "a later remark"}]}, cards, leet, {full: true}).includes("lt-day"));
       assert.ok(!timelineHtml(more, cards, leet).includes("lt-day"));
     }
