@@ -1,8 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {reportHash, hashReport, hashDay, rollHash, githubFileUrl} from "../js/util.js";
+import {reportHash, hashReport, hashDay, hashTime, isReportHash, dayOf, rollHash, githubFileUrl} from "../js/util.js";
 import {reportOf} from "../js/model.js";
-import {reportPageHtml, reportLinkInfo} from "../js/render/report.js";
+import {reportPageHtml, reportLinkInfo, itemKeys} from "../js/render/report.js";
 import {timelineHtml} from "../js/render/timeline.js";
 import {state} from "../js/state.js";
 import {lint} from "../local/lint.js";
@@ -44,6 +44,12 @@ test("reportHash and hashReport: round-trip ids with 'time', past dates, slashes
   assert.equal(reportHash(null), "");
   for (const bad of ["", "#board", "#time-2026-10-14", "#board-report=abc", "#leet-report=abc", "##report=abc", "#report=", "#report=%20", "#report=%E0%A4%A", "#report=%ZZ", null, 42])
     assert.equal(hashReport(bad), "", JSON.stringify(bad));
+  // A malformed report hash is still the report's, never a Time page or a day, so the router falls back to today's board.
+  for (const bad of ["#report=", "report=", "#report=%20", "#report=%E0%A4%A", "#report=%ZZ-time-week-2026-10-14", "#report=2026-10-14%"]){
+    assert.deepEqual([isReportHash(bad), hashReport(bad), hashTime(bad), hashDay(bad), rollHash(bad, "2026-10-20")], [true, "", "", "", ""], bad);
+  }
+  assert.deepEqual(["#time", "#time-week-2026-10-14", "#leet-time-month", "#board-2026-10-14", "#sometimes", "", null].map(hashTime), ["day", "week", "month", "", "", "", ""]);
+  assert.equal(isReportHash("#board-report=abc"), false);
 });
 
 test("rollHash: leaves a report hash alone at midnight while still rolling Board and Time dates", () => {
@@ -132,7 +138,7 @@ test("reportOf: tolerant to bad entries, preserves code indentation, and sorts u
   assert.deepEqual(r.notRun, []);
 });
 
-test("reportPageHtml: risk order, count line, details open/closed, commit 7 chars, GitHub links, and section order", () => {
+test("reportPageHtml: risk order, count line, items open/closed, risk strip, commit 7 chars, GitHub links, and section order", () => {
   const rep = {
     at: AT,
     commit: "5a7f13d4b9c01234",
@@ -171,12 +177,22 @@ test("reportPageHtml: risk order, count line, details open/closed, commit 7 char
     // Commit shows first 7 characters only (the full sha appears only inside GitHub blob hrefs).
     assert.match(html, /class="rp-commit">[^<]*<code class="mono">5a7f13d<\/code>/);
     // Risk labels and article order: Unrated (high), High, Medium, Low.
-    const titles = [...html.matchAll(/<article class="rp-item [^"]+">.*?<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+    const titles = [...html.matchAll(/<article class="rp-item [^"]+" [^>]*>.*?<span class="rp-name">([^<]+)<\/span>/g)].map(m => m[1]);
     assert.deepEqual(titles, ["Unrated change", "High change", "Medium change", "Low change"]);
     assert.ok(html.includes("Risk not rated") && html.includes("High risk") && html.includes("Medium risk") && html.includes("Low risk"));
-    // High/medium/unrated code open; low code closed in native <details>.
-    const details = [...html.matchAll(/<details class="rp-code-details" data-rp-code="(\d+)"([^>]*)>/g)].map(m => [m[1], m[2].includes("open")]);
-    assert.deepEqual(details, [["0", true], ["1", true], ["2", true], ["3", false]]);
+    // High, medium and unrated start open, low closed; the header button says so and names the body it controls.
+    const articles = html.split("<article ").slice(1);
+    assert.deepEqual(articles.map(a => [/^class="[^"]*rp-shut/.test(a), /class="rp-toggle"[^>]* aria-expanded="(\w+)"/.exec(a)[1]]), [[false, "true"], [false, "true"], [false, "true"], [true, "false"]]);
+    articles.forEach((a, i) => assert.ok(a.includes(`aria-controls="rp-body-${i}"`) && a.includes(`id="rp-body-${i}"`)));
+    // The code column only where there is code to show: a bare file:line stays under the text.
+    assert.deepEqual(articles.map(a => a.includes("rp-split")), [false, true, true, true]);
+    // The strip has one button per item in the same order, named with its risk, and each finds its item.
+    const segs = [...html.matchAll(/data-rp-jump="([^"]*)" aria-label="([^"]*)"/g)].map(m => [m[1], m[2]]);
+    assert.deepEqual(segs, [["Unrated change", "Go to Unrated change, risk not rated"], ["OPS-9", "Go to High change, high risk"], ["Medium change", "Go to Medium change, medium risk"], ["Low change", "Go to Low change, low risk"]]);
+    assert.deepEqual([...html.matchAll(/data-rp-key="([^"]*)"/g)].map(m => m[1]), segs.map(x => x[0]));
+    // As rendered, without motion, nothing waits, is dimmed or is hidden, except the scroll marker that motion turns on.
+    assert.doesNotMatch(html, /data-rp-(wait|in|dim|size|hit)/);
+    assert.deepEqual([...html.matchAll(/<(\w+) class="([^"]*)"[^>]* hidden/g)].map(m => m[2]), ["rp-prog"]);
     // Side-by-side class only when both before and after exist.
     assert.equal(html.split('class="rp-diff rp-both"').length - 1, 2);
     // GitHub blob link built when both github and commit are well formed.
@@ -188,6 +204,25 @@ test("reportPageHtml: risk order, count line, details open/closed, commit 7 char
   const noGh = reportPageHtml({sess: {id: sess.id, data: {...sess.data, github: ""}}, cards, loaded: true, leet: false});
   assert.doesNotMatch(noGh, /\/blob\//);
   assert.ok(noGh.includes('<span class="rp-loc">src/h.js:20-30</span>'));
+});
+
+test("report items: a closed one still shows its change and open work, and the viewer's choice follows its item", () => {
+  const item = (title, risk, more) => ({title, risk, why: "w", happened: "h", change: `${title} changed`, code: [], ...more});
+  const page = items => reportPageHtml({sess: {id: "s-items", data: {title: "T", report: {at: AT, summary: "S", items}}}, loaded: true}).split("<article ").slice(1);
+  const shut = a => /^class="[^"]*rp-shut/.test(a), a = item("A", "low", {ids: ["OPS-1"], open: "Old rows stay."}), b = item("B", "low"), key = "s-items|item|";
+  // The header holds title, risk and the open mark, and the change sits outside the hidden body.
+  const head = page([a, b])[0].split('class="rp-body')[0];
+  for (const s of ["Low risk", ">A<", "OPS-1", "A changed", ">Still open<"]) assert.ok(head.includes(s), s);
+  assert.ok(!page([a, b])[1].includes("Still open"), "no mark without open work");
+  try {
+    state.subOpen.set(key + "OPS-1", true);
+    assert.deepEqual(page([a, b]).map(shut), [false, true]);
+    // Rewritten report: A is renamed and B, now high, moves above it.
+    assert.deepEqual(page([{...a, title: "A renamed"}, {...b, risk: "high"}]).map(shut), [false, false]);
+    state.subOpen.set(key + "B", false);
+    assert.deepEqual(page([a, {...b, risk: "high"}]).map(shut), [true, false]);
+  } finally { state.subOpen.clear(); }
+  assert.deepEqual(itemKeys([{ids: ["X"], title: "One"}, {ids: ["X"], title: "Two"}, {ids: [], title: "Two"}, {ids: ["Y", "Z"], title: "Three"}]), ["One", "Two", "Two (2)", "Y Z"]);
 });
 
 test("reportPageHtml: loading, unknown session, no report, unreadable report, and link labels", () => {
@@ -262,6 +297,13 @@ test("timelineHtml {full: true}: oldest first in both skins, lt-full class, note
       state.subOpen.set("s-full|notes", true);
       assert.deepEqual(tags(timelineHtml(sess, cards, leet, {full: true})), ["Builder started", "Note", "Refuter passed"]);
       state.subOpen.clear();
+      // One day needs no heading. Several get one each, hidden notes included in the count, a bad time in none; the board's Timeline never does.
+      assert.ok(!html.includes("lt-day"));
+      const more = {...sess, events: [...events.slice(0, 1), {at: "2026-11-16T09:00:00-05:00", text: "refuter dispatched"}, {at: "soon", text: "builder resumed"}, {at: "2026-11-16T12:00:00-05:00", text: "refuter ACCEPT"}]};
+      const days = timelineHtml(more, cards, leet, {full: true});
+      assert.deepEqual([...days.matchAll(/lt-day">([^<]*)|lt-tag">([^<]*)/g)].map(m => m[1] || m[2]), [dayOf(AT), "Builder started", dayOf("2026-11-16T12:00:00-05:00"), "Refuter started", "Builder started", "Refuter passed"]);
+      assert.ok(timelineHtml({...sess, events: [...events, {at: "2026-11-17T09:00:00-05:00", text: "a later remark"}]}, cards, leet, {full: true}).includes("lt-day"));
+      assert.ok(!timelineHtml(more, cards, leet).includes("lt-day"));
     }
     // Board default (full omitted) keeps sleek newest first and omits lt-full.
     const boardSleek = timelineHtml(sess, cards, false);

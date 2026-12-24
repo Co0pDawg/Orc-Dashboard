@@ -141,26 +141,73 @@
 .sleek .rp-item.rp-risk-medium{border-left-color:var(--run)}
 .sleek .rp-item.rp-risk-low{border-left-color:var(--ok)}
 .sleek .rp-item-head h3{font-family:var(--f-display);font-weight:600;font-size:17px;line-height:1.25}
-.sleek .rp-risk{font-size:12px;border-radius:99px}
+.sleek .rp-risk,.sleek .rp-still{font-family:var(--f-body);font-size:12px;line-height:1.5;border-radius:99px}
+.sleek .rp-still{background:var(--run-soft);color:var(--run-text);border:1px solid var(--run);padding:1px 8px}
+.sleek .rp-toggle:focus-visible,.sleek .rp-seg:focus-visible,.sleek .rp-pane pre:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sleek .rp-item-head:hover .rp-name{color:var(--accent)}
+.sleek .rp-chev{flex:none;width:7px;height:7px;margin:0 4px 0 2px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.sleek .rp-shut .rp-chev{transform:rotate(-45deg)}
+.sleek .rp-brief{color:var(--muted);padding-left:23px}
+.sleek .rp-strip{gap:5px}
+.sleek .rp-seg{border-radius:8px;background:var(--line);color:var(--ink)}
+.sleek .rp-seg.rp-risk-high{color:var(--bad-text)}
+.sleek .rp-seg.rp-risk-medium{color:var(--run-text)}
+.sleek .rp-seg.rp-risk-low{color:var(--ok-text)}
+.sleek .rp-seg i{border-bottom:4px solid}
+.sleek .rp-seg.rp-risk-high i{background:var(--bad-soft);border-color:var(--bad)}
+.sleek .rp-seg.rp-risk-medium i{background:var(--run-soft);border-color:var(--run)}
+.sleek .rp-seg.rp-risk-low i{background:var(--ok-soft);border-color:var(--ok)}
+.sleek .rp-seg:hover span{text-decoration:underline;text-underline-offset:3px}
+.sleek .rp-prog i{border-radius:99px;background:var(--line)}
+.sleek .rp-prog b{border-radius:99px;background:var(--ok)}
+.sleek .rp-prog .rp-risk-high b{background:var(--bad)}
+.sleek .rp-prog .rp-risk-medium b{background:var(--run)}
 .sleek .rp-risk.rp-risk-high{background:var(--bad-soft);color:var(--bad-text)}
 .sleek .rp-risk.rp-risk-medium{background:var(--run-soft);color:var(--run-text)}
 .sleek .rp-risk.rp-risk-low{background:var(--ok-soft);color:var(--ok-text)}
 .sleek .rp-lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.sleek .rp-code-details summary{color:var(--accent)}
-.sleek .rp-code-details summary:hover{text-decoration:underline}
 .sleek .rp-method,.sleek .rp-tests code{font-family:var(--f-mono);font-size:12.5px}
 .sleek .rp-method{font-weight:600;color:var(--ink)}
 .sleek .rp-loc{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
 .sleek a.rp-loc{color:var(--accent);text-decoration:none}
 .sleek a.rp-loc:hover{text-decoration:underline}
 .sleek .rp-pane-lbl{font-size:11.5px;font-weight:600;color:var(--muted)}
-.sleek .rp-pane pre{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sleek .rp-pane pre{scrollbar-color:var(--muted) transparent;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .sleek .rp-open{background:var(--run-soft);border-left:3px solid var(--run);border-radius:8px}
 .sleek .rp-open .rp-lbl{color:var(--run-text)}
 .sleek .rp-foot-sec h3{font-family:var(--f-display);font-weight:600;font-size:15px}
 .sleek .lt-full{gap:0}
-.sleek .lt-full .lt-row{display:grid;gap:2px;padding:0 0 14px 14px;border-left:2px solid var(--line);overflow-wrap:anywhere}
+.sleek .lt-rail::before{background:var(--line)}
+.sleek .lt-line{background:var(--accent)}
+.sleek .lt-full .lt-row{display:grid;gap:2px 12px;padding:0 0 14px 24px;align-items:baseline}
+.sleek .lt-full .lt-day{padding:4px 0 10px 24px;font-family:var(--f-display);font-weight:600;font-size:15px}
+/* A moment's marker: filled with its colour once the line has reached it. */
+.sleek .lt-full .lt-row::before{content:"";box-sizing:border-box;width:10px;height:10px;top:6px;border-radius:99px;border:2px solid var(--lt-dot,var(--accent));background:var(--lt-dot,var(--accent));box-shadow:0 0 0 3px var(--surface)}
+.sleek .lt-full .lt-good{--lt-dot:var(--ok)}
+.sleek .lt-full .lt-bad{--lt-dot:var(--bad)}
+.sleek .lt-full .lt-run{--lt-dot:var(--run)}
+.sleek .lt-full .lt-note{--lt-dot:var(--muted)}
 .sleek .lt-full time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Report motion: smooth and soft. */
+.sleek .report-view{--rp-ease:cubic-bezier(.2,.8,.2,1);--rp-fade:cubic-bezier(.1,.7,.2,1);--rp-fade-late:ease-in}
+@media (prefers-reduced-motion:no-preference){
+  .sleek [data-rp-in]{animation:rp-rise .28s var(--rp-ease) calc(var(--rp-lead,0ms) + var(--rp-i,0)*60ms) backwards}
+  .sleek .rp-seg[data-rp-in]{animation:none}
+  .sleek .rp-seg[data-rp-in] i{animation:rp-fill .28s var(--rp-ease) calc(var(--rp-lead,0ms) + var(--rp-i,0)*70ms) backwards}
+  .sleek .rp-item[data-rp-size] > .rp-body{animation:rp-rise-in .24s var(--rp-ease)}
+  .sleek .rp-shut[data-rp-size] > .rp-body{animation:rp-sink .2s ease forwards}
+  .sleek .rp-chev{transition:transform .24s var(--rp-ease)}
+  .sleek .lt-full .lt-row::before{transition:transform .28s cubic-bezier(.3,1.8,.5,1),background-color .2s,border-color .2s}
+  .sleek .lt-full [data-rp-dim]::before{transform:scale(.6);background:var(--surface);border-color:var(--muted)}
+}
+@keyframes rp-rise{from{opacity:0;transform:translateY(36px) scale(.985)}}
+@keyframes rp-rise-in{from{opacity:0;transform:translateY(-10px)}}
+@keyframes rp-sink{to{opacity:0;transform:translateY(-10px)}}
+@keyframes rp-fill{from{transform:scaleX(0)}}
+/* The item a risk segment jumped to. */
+.sleek [data-rp-hit]{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){.sleek [data-rp-hit]{animation:rp-glow 1.2s ease}}
+@keyframes rp-glow{0%{outline-color:transparent;outline-offset:14px}20%,55%{outline-color:var(--accent);outline-offset:3px}100%{outline-color:transparent;outline-offset:3px}}
 /* Phones (css/base.css has the layouts): the sizes this skin sets itself, at 44px. */
 @media (max-width:640px){
   .sleek .more,.sleek .cfold,.sleek .pedit{min-width:44px;min-height:44px}
@@ -171,6 +218,7 @@
   .sleek .chip .chip-x{padding:0}
   .sleek .sess,.sleek .time-view,.sleek .report-view{padding:12px}
   .sleek .rp-item{padding:12px}
+  .sleek .rp-brief{padding-left:0}
   .sleek .time-label{font-size:21px}
   .sleek .tl-h,.sleek .ent-strip{font-family:var(--f-display);font-weight:600}
   .sleek .wk-card{background:var(--bg)}

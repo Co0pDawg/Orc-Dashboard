@@ -77,16 +77,23 @@ export function hashReport(h){
     return id.trim() ? id : "";
   } catch { return ""; }
 }
+/** True for any hash that means the report page, a malformed one ("#report=", a bad escape) included, so it is never read as a Time page or a date. */
+export const isReportHash = h => /^#?report=/.test(h || "");
+/** The Time page a hash names ("day", "week" or "month"), or "" for the Board and any report hash. */
+export function hashTime(h){
+  const m = !isReportHash(h) && /\btime(?:-(week|month))?/.exec(h || "");
+  return m ? m[1] || "day" : "";
+}
 // A date must round-trip: Date rolls 2026-02-30 over to Mar 2 instead of refusing it.
 /** The yyyy-MM-dd a hash names, or "" when it names none, an impossible date, or a report hash. */
 export const hashDay = h => {
-  if (hashReport(h)) return "";
+  if (isReportHash(h)) return "";
   const d = /\d{4}-\d{2}-\d{2}/.exec(h || "")?.[0] || "", t = new Date(d + "T00:00:00");
   return d && t.getFullYear() === +d.slice(0, 4) && t.getMonth() + 1 === +d.slice(5, 7) && t.getDate() === +d.slice(8) ? d : "";
 };
 /** The hash with its date replaced by day for midnight rollover, or "" when it has none or is a report hash. */
 export function rollHash(h, day){
-  if (typeof h !== "string" || hashReport(h)) return "";
+  if (typeof h !== "string" || isReportHash(h)) return "";
   const s = h.startsWith("#") ? h.slice(1) : h, d = hashDay(s);
   return d ? s.replace(d, day) : "";
 }
@@ -94,3 +101,5 @@ export function rollHash(h, day){
 export const pageHash = (page, day, today) => !day || day === today ? page : `${page}-${day}`;
 /** A yyyy-MM-dd day as "Mon, Oct 20". */
 export const fmtDay = day => new Date(day + "T00:00:00").toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"});
+/** The local day of an ISO time as "Mon, Oct 20", or "" for a missing or bad time. */
+export const dayOf = iso => { const d = new Date(iso || NaN); return isNaN(d) ? "" : d.toLocaleDateString([], {weekday:"short", month:"short", day:"numeric"}); };
