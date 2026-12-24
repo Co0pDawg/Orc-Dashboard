@@ -3,6 +3,7 @@ import {esc, fmtOr, t12Or, ticketUrl} from "../util.js";
 import {LABEL, knownState, cardState, stagesOf, stageLabel, stageSince, subsOf, lastAt, progress, logId, tokensText} from "../model.js";
 import {sinceHtml, progHtml, isOpen, subToggle, cardFoldBtn, editBtn, paneName, prHtml, tokensFact, schedHtml, idLink, cardName} from "./shared.js";
 import {sprintHtml} from "./sprint.js";
+import {viewBtn} from "./timeline.js";
 
 /** A ticket pane's body; ticket links come from the session doc (`links`, `github`, else `ado`). */
 export function sleekCard(c, sess, min){
@@ -20,14 +21,14 @@ export function sleekCard(c, sess, min){
     ${c.note ? `<p class="note">${esc(c.note)}</p>` : ""}
     ${c.updated ? `<div class="cfoot">Updated ${esc(fmtOr(c.updated))}</div>` : ""}`;
 }
-/** The activity log pane's body, newest first. */
-export function sleekLog(events, live, sid, cards){
+/** The activity log pane's body, newest first; body replaces the list (the Timeline). */
+export function sleekLog(events, live, sid, cards, body = null){
   const items = events.map((e, i) => {
     const subs = subsOf(events, i, cards), key = sid + "|" + i, open = subs.length > 0 && isOpen(key, i, events.length);
     const nest = open ? `<ol class="subs">${subs.slice().reverse().map(s => `<li><time>${esc(t12Or(s.at))}</time><span>${esc(s.text)}</span></li>`).join("")}</ol>` : "";
     return `<li><time>${esc(fmtOr(e.at))}</time><span>${esc(e.text)}</span>${subs.length ? subToggle(key, subs.length, open, false) : ""}${nest}</li>`;
   }).reverse();
-  return `<div class="lhead"><h2>Activity</h2>${live ? sinceHtml(lastAt(events, cards), "Quiet ", true) : ""}${editBtn(logId(sid), paneName(logId(sid)), false)}</div>${items.length ? `<ol>${items.join("")}</ol>` : `<p class="kind">Nothing logged yet.</p>`}`;
+  return `<div class="lhead"><h2>Activity</h2>${live ? sinceHtml(lastAt(events, cards), "Quiet ", true) : ""}${viewBtn(sid, false)}${editBtn(logId(sid), paneName(logId(sid)), false)}</div>${body ?? (items.length ? `<ol>${items.join("")}</ol>` : `<p class="kind">Nothing logged yet.</p>`)}`;
 }
 /** A session's summary header. */
 export function sleekHead(sess, cards){

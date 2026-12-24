@@ -1,5 +1,5 @@
 // The board's shared mutable runtime state. DOM modules read and write it; render modules only read it.
-import {loadSkin, loadLayout, loadShown, loadShowDone, loadFold, loadCardFold, loadDoneWhen, loadThemes, loadRounding, loadEntryLine, loadLogFull, loadHideDone, loadEntriesFold} from "./prefs.js";
+import {loadSkin, loadLayout, loadShown, loadShowDone, loadFold, loadCardFold, loadDoneWhen, loadThemes, loadRounding, loadEntryLine, loadLogFull, loadHideDone, loadEntriesFold, loadTimeline} from "./prefs.js";
 
 /** Shared runtime state; per-viewer values start from prefs. */
 export const state = {
@@ -14,7 +14,7 @@ export const state = {
   stackSortable: null, sessFocus: null,
   // Edit mode is per pane: editing holds the pane ids (card ids and "log:<sid>") whose ✎ is on, editSess the session ids.
   editing: new Set(), editSess: new Set(), busy: false, pending: false, cols: 1, refocus: null, chipFocus: null, undoLayout: null, toastTimer: 0,
-  subOpen: new Map(), // "<session id>|<event index>" (events are append-only, so the index is stable), "<session id>|sprint-acs" or "|sprint-catches" -> bool
+  subOpen: new Map(), // "<session id>|<event index>" (events are append-only, so the index is stable), "<session id>|sprint-acs", "|sprint-catches" or "|notes" -> bool
   skin: loadSkin(),
   layout: loadLayout(),
   shown: loadShown(),
@@ -26,6 +26,7 @@ export const state = {
   entryLine: loadEntryLine(),
   entriesFold: loadEntriesFold(),
   logFull: loadLogFull(),
+  timeline: loadTimeline(),
   hideDone: loadHideDone(),
   ...loadThemes() // theme: the selected id; themes: the custom ones
 };

@@ -9,6 +9,7 @@ import {leetCard, leetLog, leetHead} from "./render/leet.js";
 import {ymd} from "./time/render.js";
 import {sprintClock} from "./model.js";
 import {sprintClockText} from "./render/sprint.js";
+import {timelineHtml} from "./render/timeline.js";
 
 /** Element by id. */
 export const $ = id => document.getElementById(id);
@@ -138,8 +139,9 @@ function renderTiles(v, sess){
     // One unreadable doc must not stop the rest of the board, so a pane that throws shows why and logs the error.
     let body;
     try {
+      const line = log && state.timeline ? timelineHtml({...sess.data, id: sess.id, events}, v.cards, skin === "leet") : null;
       body = log
-        ? (skin === "leet" ? leetLog(events, sess.data.updated, !doneNow(sess), sess.id, v.cards) : sleekLog(events, !doneNow(sess), sess.id, v.cards))
+        ? (skin === "leet" ? leetLog(events, sess.data.updated, !doneNow(sess), sess.id, v.cards, line) : sleekLog(events, !doneNow(sess), sess.id, v.cards, line))
         : (skin === "leet" ? leetCard(c, sess.data, min) : sleekCard(c, sess.data, min));
     } catch (err){
       console.error("Orc-istrator: pane", id, err);
@@ -148,7 +150,7 @@ function renderTiles(v, sess){
     // A log that fills its column takes no saved height, so its edit bar drops the height controls and the corner.
     const {bar, corner} = editChrome(id, log && fills);
     // A live snapshot rewrites the pane, so a focused control inside it (the ✎, an edit button, a toggle) gets focus back.
-    const f = el.contains(document.activeElement) && document.activeElement, key = f && ["edit", "act", "cardfold", "subs"].find(k => f.dataset?.[k] !== undefined);
+    const f = el.contains(document.activeElement) && document.activeElement, key = f && ["edit", "act", "cardfold", "subs", "logview"].find(k => f.dataset?.[k] !== undefined);
     const sel = key && `[data-${key}="${CSS.escape(f.dataset[key])}"]`;
     el.innerHTML = bar + body + corner;
     if (sel) el.querySelector(sel)?.focus({preventScroll: true});

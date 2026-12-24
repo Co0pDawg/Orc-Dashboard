@@ -85,13 +85,15 @@ test("cli: stage sets state, started on active/rework, touches updated; unknown 
 });
 
 test("cli: progress, event and checkin append with server times; text from words or --stdin", async () => {
-  await session("s-log");
+  await session("s-log"); await session("s-kind");
   const p = ok(await run(["progress", "s-log-b", "build", "green", "31/40"]));
   assert.equal(p.progress.text, "build green 31/40");
   ok(await run(["progress", "s-log-b", "--stdin"], 'say "hi" $x `y`\nnext\n'));
   assert.deepEqual((await get("cards/s-log-b")).data.progress.map(l => l.text), ["build green 31/40", 'say "hi" $x `y`\nnext']);
   const e = ok(await run(["event", "s-log", "builder dispatched on #18019", "--card", "s-log-b"]));
   assert.deepEqual(Object.keys(e.event), ["at", "text", "card"]);
+  assert.equal(ok(await run(["event", "s-kind", "Rows vanished", "--kind", "correction"])).event.kind, "correction");
+  assert.match((await run(["event", "s-kind", "x", "--kind", "bug"])).err, /kind must be one of requirement/);
   ok(await run(["event", "s-log", "refuter dispatched", "--card", "s-log-r"]));
   ok(await run(["checkin", "s-log", "tests running", "--card", "s-log-b"]));
   ok(await run(["checkin", "s-log", "newest"]));
