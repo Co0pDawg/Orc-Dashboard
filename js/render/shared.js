@@ -1,6 +1,6 @@
 // HTML helpers both skins use. Strings only: nothing here touches the DOM.
 import {esc, t12Or, ago, fmtDay, untilText, httpsUrl, idText} from "../util.js";
-import {QUIET_MS, cardState, progressOf, isLog, prFinal} from "../model.js";
+import {QUIET_MS, cardState, progressOf, isLog, prFinal, sumTokens, fmtTokens} from "../model.js";
 import {state} from "../state.js";
 
 // Elapsed timers render pre-filled and tick() refreshes every [data-since] span, so no re-render (and no lost focus) is needed.
@@ -58,6 +58,11 @@ export function prHtml(pr, leet){
   const st = String(pr.status || "open"), url = httpsUrl(pr.url), id = esc(idText(pr.id));
   const num = url ? `<a${leet ? "" : ' class="tid"'} href="${esc(url)}" target="_blank" rel="noopener">${leet ? `<b>${id}</b>` : id}</a>` : (leet ? `<b>${id}</b>` : id);
   return `<span class="pr${prFinal(st) ? "" : " open"}">${leet ? "pr" : "PR"} ${num} <b>${esc(st)}</b></span>`;
+}
+/** The header fact for a session's total tokens (the sum over its cards), or "" when no card has any. */
+export function tokensFact(cards, leet){
+  const n = sumTokens(cards);
+  return n ? `<span title="${esc(n.toLocaleString())} tokens across this session's cards">${leet ? "tokens" : "Tokens"} <b>${fmtTokens(n)}</b></span>` : "";
 }
 /** Edit-mode controls that reorder a stacked session block, shown while that session's ✎ is on. */
 export function sessMover(sid, title, i, count){

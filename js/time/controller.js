@@ -4,6 +4,7 @@ import {state} from "../state.js";
 import {saveEntryLine, saveEntriesFold} from "../prefs.js";
 import {$, say, setDay} from "../board.js";
 import {snapDocs} from "../model.js";
+import {renderTokens} from "../chooser.js";
 import {drivingSegments, agentSpans, agentMarkers, normTicket, waitingSegments} from "./segments.js";
 import {buildEntries} from "./entries.js";
 import {entryNotes} from "./notes.js";
@@ -119,6 +120,7 @@ export function showTime(v, date){
   T.html = T.tlKey = "";
   subscribe();
   renderTime();
+  renderTokens();
 }
 
 /** The hash token for a view and date. */

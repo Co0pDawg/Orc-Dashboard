@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder, prunedShown} from "../js/model.js";
+import {cardState, stagesOf, stageSince, isDone, subsOf, lastAt, liveIds, visibleSessions, progress, prFinal, mergeOrder, prunedShown, tokenCount, tokensText, sumTokens, dayTokens, fmtTokens} from "../js/model.js";
 import {ago, esc, ticketUrl} from "../js/util.js";
 
 const stages = (...s) => ({stages: s.map(state => ({label: state, state}))});
@@ -177,4 +177,61 @@ test("cards and headers link tickets through the session's GitHub repo", async (
   for (const html of [sleekHead(real, []), leetHead(real, [])]) {
     assert.match(html, /https:\/\/github\.com\/Co0pDawg\/Orc-istration\/issues\/41"/);
   }
+});
+
+test("tokenCount: numbers and text forms parse, anything else is 0", () => {
+  assert.equal(tokenCount({tokens: 41000}), 41000);
+  assert.equal(tokenCount({tokens: "41,000"}), 41000);
+  assert.equal(tokenCount({tokens: "41k"}), 41000);
+  assert.equal(tokenCount({tokens: "1.2M tokens"}), 1200000);
+  for (const t of [undefined, null, "", "abc", -5, NaN, "12 files"]) assert.equal(tokenCount({tokens: t}), 0);
+  assert.equal(tokenCount(null), 0);
+});
+
+test("tokenCount: a count per agent and written-out sums add up; brackets and remarks do not", () => {
+  assert.equal(tokenCount({tokens: {builder: 347951, refuter: 212297}}), 560248);
+  assert.equal(tokenCount({tokens: {builder: "41k", refuter: null, nested: {a: 5000}}}), 41000);
+  assert.equal(tokenCount({tokens: "builder 305735 + refuter 174644 + refuter(Mid) 162165"}), 642544);
+  assert.equal(tokenCount({tokens: "324k (105.6k first, 90.8k builder, 128k refuter)"}), 324000);
+  assert.equal(tokenCount({tokens: "1,322,540 subagent tokens (panel 936,457) + 133,970 second review; 5000 unmeasured"}), 1456510);
+  for (const t of ["see 2026-12-05", "unmeasured", [5000], {}, true]) assert.equal(tokenCount({tokens: t}), 0);
+});
+
+test("a card's pane shows a count per agent as words, in both skins", async () => {
+  const {sleekCard} = await import("../js/render/sleek.js"), {leetCard} = await import("../js/render/leet.js");
+  const c = {_id: "c1", title: "t", ...stages("done"), tokens: {builder: 347951, "<b>x": 5}};
+  assert.equal(tokensText({tokens: 41000}), 41000);
+  for (const html of [sleekCard(c, {}, false), leetCard(c, {}, false)]){
+    assert.match(html, /builder 347951 \+ &lt;b&gt;x 5/);
+    assert.doesNotMatch(html, /object Object/);
+  }
+});
+
+test("a session's header shows its token total, and nothing when no card has one", async () => {
+  const {sleekHead} = await import("../js/render/sleek.js"), {leetHead} = await import("../js/render/leet.js");
+  const sess = {id: "s", data: {title: "t"}};
+  for (const head of [sleekHead, leetHead]){
+    assert.match(head(sess, [{tokens: 1000}, {tokens: {builder: 2000}}]), /tokens <b>3k<\/b>/i);
+    assert.doesNotMatch(head(sess, [{tokens: 0}, {}]), /tokens/i);
+  }
+});
+
+test("sumTokens: adds the cards' tokens, text forms included; a malformed list is 0", () => {
+  assert.equal(sumTokens([{tokens: 1000}, {tokens: "2k"}, {}]), 3000);
+  assert.equal(sumTokens([]), 0);
+  assert.equal(sumTokens(null), 0);
+});
+
+test("dayTokens: each card counts once, on the local day of its last update", () => {
+  const at = (d, h) => new Date(2026, 11, d, h, 30).toISOString();
+  const cards = [{updated: at(22, 0), tokens: 1000}, {updated: at(22, 23), tokens: {builder: 2000}}, {updated: at(23, 0), tokens: 400},
+    {updated: at(22, 9)}, {tokens: 9000}, {updated: "soon", tokens: 9000}, null];
+  assert.deepEqual(dayTokens(cards, "2026-12-22"), {n: 3000, cards: 2});
+  assert.deepEqual(dayTokens(cards, "2026-12-23"), {n: 400, cards: 1});
+  assert.deepEqual(dayTokens(cards, "2026-12-24"), {n: 0, cards: 0});
+  assert.deepEqual(dayTokens(null, "2026-12-22"), {n: 0, cards: 0});
+});
+
+test("fmtTokens: short form for the bar", () => {
+  assert.deepEqual([950, 1500, 41234, 999949, 999950, 1350000].map(fmtTokens), ["950", "1.5k", "41.2k", "999.9k", "1M", "1.35M"]);
 });
