@@ -5,6 +5,7 @@ import {timelineHtml} from "../js/render/timeline.js";
 import {sleekLog} from "../js/render/sleek.js";
 import {leetLog} from "../js/render/leet.js";
 import {state} from "../js/state.js";
+import {EVENT_KINDS} from "../local/ops.js";
 
 const at = "2026-11-15T10:00:00-05:00", label = (text, more) => momentOf({at, text, ...more})?.label ?? null;
 
@@ -20,6 +21,11 @@ test("a line is named from its words: the first role that did something, else wh
     ["second reviewer (tool) REWORK: 6 must-fix", "Review found 6"],
     ["orchestrator accepted after 2 refuter rounds", "Orchestrator accepted"], ["Sam approved the plan; builder dispatched", "Decision"],
     ["committed 1234567, pushed", "Committed"], ["Draft PR #4 opened", "Pull request"], ["1.0.7 published to the store", "Published"], ["full suite: 90 pass", "Tests"],
+    ["refuter (Mid; builder used many tokens) dispatched", "Refuter started"], ["builder stopped mid-task (part one done, it says)", null], ["builder reported interim", null],
+    ["second reviewer did not run: usage limit. Session done", null], ["builder starts on the plug-in; refuter ACCEPT", "Refuter passed"],
+    ["refuter round 2: 3 must-fixes resolved, one small guard left", null], ["refuter: test gap only; fixed inline and accepted", null], ["Reviewer and refuter accepted (8 of 8)", "Refuter passed"],
+    ["Audit confirmed: the copies differ", null], ["Builder asked which port to use", null], ["builder rework pushed", "Builder done"], ["builder not done yet", null], ["nothing committed", null],
+    ["PR cannot be merged", null], ["PR to be opened later", null], ["PR not ready; PR #3 opened", "Pull request"], ["debugger dispatched", "Debugger started"], ["researcher done: 3 facts", "Research done"],
     ["builder waits for its test run", null], ["Cause found: the list is copied on every read", null], ["PR not opened yet", null], ["not committed", null], ["", null],
   ]) assert.equal(label(text), want, text);
   assert.equal(momentOf(null), null);
@@ -46,11 +52,11 @@ const cards = [{_id: "c1", task: "12"}, {_id: "c2", task: "P-2"}], sess = {id: "
 test("timeline: escaped rows in the skin's order, a card id only when there are several, notes counted and hidden", () => {
   try {
     for (const leet of [false, true]){
-      const html = timelineHtml(sess, cards, leet), tags = h => [...h.matchAll(/tl-tag">([^<]*)/g)].map(m => m[1]);
+      const html = timelineHtml(sess, cards, leet), tags = h => [...h.matchAll(/lt-tag">([^<]*)/g)].map(m => m[1]);
       assert.deepEqual(tags(html), leet ? ["Builder started", "Refuter passed"] : ["Refuter passed", "Builder started"]);
-      assert.ok(html.includes("dispatched &lt;b&gt;") && html.includes('tl-card">#12<') && html.includes("no time") && !html.includes("just a remark"));
+      assert.ok(html.includes("dispatched &lt;b&gt;") && html.includes('lt-card">#12<') && html.includes("no time") && !html.includes("just a remark"));
       assert.match(html, /data-subs="s1\|notes" aria-expanded="false">[^<]*1 note[^s]/);
-      assert.ok(!timelineHtml(sess, cards.slice(0, 1), leet).includes("tl-card"));
+      assert.ok(!timelineHtml(sess, cards.slice(0, 1), leet).includes("lt-card"));
       state.subOpen.set("s1|notes", true);
       assert.deepEqual(tags(timelineHtml(sess, cards, leet)).sort(), ["Builder started", "Note", "Refuter passed"]);
       state.subOpen.clear();
@@ -59,6 +65,20 @@ test("timeline: escaped rows in the skin's order, a card id only when there are 
       assert.ok(only.includes("1 note") && !only.includes("othing logged"), "only notes: the button says so");
     }
   } finally { state.subOpen.clear(); }
+});
+
+test("a found bug says what caught it and the fix, escaped; tone, card id and the pressed button show", () => {
+  const catches = [{at, title: "Rows <lost>", caughtBy: "<the test>", fix: "Save & reload"}], ev = [{at, text: "Rows <lost>", card: "c1"}, {at, text: "builder done", card: "c1"}];
+  for (const leet of [false, true]){
+    const html = timelineHtml({id: "s1", events: ev, sprint: {catches}}, [{_id: "c1", task: "<9>"}, {_id: "c2"}], leet);
+    for (const t of ['lt-row lt-bad">', "Found bug", "<small>Caught by: &lt;the test&gt;</small><small>Fix: Save &amp; reload</small>", '"lt-card">&lt;9&gt;<', 'lt-row lt-good">', `<ol class="lt${leet ? " feed" : ""}">`]) assert.ok(html.includes(t), t);
+  }
+  state.timeline = true;
+  try { assert.match(sleekLog([], false, "s1", []), /data-logview="log:s1" aria-pressed="true"/); } finally { state.timeline = false; }
+});
+
+test("every kind the CLI takes has its own badge", () => {
+  assert.deepEqual(EVENT_KINDS.map(kind => label("words", {kind})), ["Requirement", "Decision", "Build", "Review", "Found bug", "Milestone"]);
 });
 
 test("both logs carry the view button, and a given body replaces only the list", () => {

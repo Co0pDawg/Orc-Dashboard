@@ -18,7 +18,7 @@ const USAGE = `usage: node local/board.js <command> [--no-start] [--port N]
   delete <col>/<id> [--if-version N] [--cascade] | batch (--file | --stdin) | export [--out <file>] | import <file>
   session start <id> --title <t> [--branch b] [--ticket t] [--status s] [--now n] [--links-ticket <tpl>] [--ado org/project]
   card add <card> --session <id> --title <t> --stages "Build,Refute,Commit" [--order n] [--ticket t] [--task t] [--kind k]
-  stage <card> <label> <state> | progress <card> <text...> | event <session> <text...> [--card <card>]
+  stage <card> <label> <state> | progress <card> <text...> | event <session> <text...> [--card <card>] [--kind <kind>]
   checkin <session> <text...> [--card <card>] | set-field <col>/<id> <field> <value> | finish <session> [--now t] [--status s]
   lint [<col>/<id>] | orphans | prune --before <yyyy-MM-dd> [--archive <file> --apply] | status | stop | restart
   every command: [--data <dir> | --data-dir <dir>] (set/update/append/batch take --data as JSON: use --data-dir there);
@@ -284,7 +284,7 @@ async function runHigh(cmd, rest, o, base, port){
       break;
     case "stage": req = ["stage", {id: need(rest[0], "a card id"), label: need(rest[1], "a stage label"), state: need(rest[2], "a state")}]; break;
     case "progress": req = ["progress", {id: need(rest[0], "a card id"), text: text(rest.slice(1))}]; break;
-    case "event": req = ["event", {id: need(rest[0], "a session id"), text: text(rest.slice(1)), card: o.card}]; break;
+    case "event": req = ["event", {id: need(rest[0], "a session id"), text: text(rest.slice(1)), card: o.card, kind: o.kind}]; break;
     case "checkin": req = ["checkin", {id: need(rest[0], "a session id"), text: text(rest.slice(1)), card: o.card}]; break;
     case "set-field": {
       const [collection, id] = rawRef(rest[0]), field = need(rest[1], "a field"), words = rest.slice(2);

@@ -8,6 +8,9 @@ export function isoNow(d = new Date()){
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${off >= 0 ? "+" : "-"}${p(Math.floor(a / 60))}:${p(a % 60)}`;
 }
 
+/** The kinds an event may carry for the Timeline view; mirrors KIND in js/moments.js. */
+export const EVENT_KINDS = ["requirement", "decision", "build", "review", "correction", "milestone"];
+
 const bad = m => new StoreError("invalid", m);
 const text = t => { if (typeof t !== "string" || !t.trim()) throw bad("text is required"); return t; };
 // An append target that exists but is not an array was written by hand: refuse rather than replace it.
@@ -101,6 +104,8 @@ const OPS = {
   event: (store, a, now) => change(store, "sessions", a.id, a, d => {
     const e = {at: now, text: text(a.text)};
     optional(e, "card", a.card);
+    if (a.kind !== undefined && !EVENT_KINDS.includes(a.kind)) throw bad(`kind must be one of ${EVENT_KINDS.join(", ")}`);
+    optional(e, "kind", a.kind);
     d.events = [...arr(d.events, "events"), e];
     d.updated = now;
     return ["event", e];

@@ -5,29 +5,39 @@ import {listOf} from "./model.js";
 const KIND = {requirement: ["Requirement", ""], decision: ["Decision", ""], build: ["Build", ""], review: ["Review", ""], correction: ["Found bug", "bad"], milestone: ["Milestone", "good"]};
 const ROLES = [["Builder", /\bbuilders?\b/i], ["Refuter", /\brefuters?\b/i], ["Review", /\b(?:review panel|pre-PR review|second review(?:er)?)\b/i],
   ["Debugger", /\bdebuggers?\b/i], ["Research", /\bresearch(?:er)?\b/i], ["Orchestrator", /\borchestrator\b/i]];
-const START = [/\b(?:dispatched|launched|resumed|started)\b/i, "started", "run"], DONE = [/\b(?:done|finished|reported)\b/i, "done", "good"];
-const REVIEW = [START, [/\brework\b|\bneeds changes\b|(?<!\b(?:0|no) (?:[\w-]+ )?)\bmust-fix(?:es)?\b/i, "rework", "bad"], [/\baccept(?:ed)?\b/i, "passed", "good"], [/\b(?:done|finished)\b/i, "done", ""]];
-const WORK = [START, [/\bblocked\b|\bfailed (?:at|to)\b/i, "blocked", "bad"], [/\brework\b(?! (?:\d+ )?(?:done|finished))/i, "rework", "bad"], DONE];
-const VERBS = {Builder: WORK, Debugger: WORK, Research: WORK, Refuter: REVIEW, Review: REVIEW, Orchestrator: [[/\baccepted\b/i, "accepted", "good"]]};
-const OTHER = [[/^[A-Z][a-z]+ (?:asked|approved|chose|confirmed)\b/, "Decision", ""],
-  [/\b(?:PRs?|pull requests?)\b[^.;:]*(?<!\bnot |\bto be )\b(?:open(?:ed)?|merged|ready)\b/i, "Pull request", "good"],
-  [/^(?:\S+ ){0,4}?(?<!\bnot )published\b/i, "Published", "good"], [/(?<!\bnot )\bcommitted\b|^commit [0-9a-f]{7,}\b/i, "Committed", "good"], [/\bfull suite\b/i, "Tests", ""]];
-const COUNT = /\b(\d+|one|two|three) (?:[\w-]+ ){0,2}must-fix(?:es)?\b/i, WORDS = {one: 1, two: 2, three: 3};
-// A role counts only with a verb before the next role; a rework that gives its must-fix count shows the count.
+const MUST = String.raw`must-fix(?:es)?\b(?! (?:resolved|closed|fixed|done)\b)`;
+const START = [/\b(?:dispatched|launched|resumed|started)\b/gi, "started", "run"], DONE = [/\b(?:done|finished)\b|\brework (?:pushed|committed)\b/gi, "done", "good"];
+// "accepted" is a reviewer's verdict only right after its name: "fixed inline and accepted" is the orchestrator's.
+const REVIEW = [START, [new RegExp(String.raw`\brework\b|\bneeds changes\b|(?<!\b(?:0|no) (?:[\w-]+ )?)\b${MUST}`, "gi"), "rework", "bad"], [/\baccept\b|^\S+(?: [\w-]+){0,2} accepted\b/gi, "passed", "good"], [DONE[0], "done", ""]];
+const WORK = [START, [/\bblocked\b|\bfailed (?:at|to)\b/gi, "blocked", "bad"], [/\brework\b(?! (?:\d+ )?(?:done|finished|pushed|committed))/gi, "rework", "run"], DONE];
+const VERBS = {Builder: WORK, Debugger: WORK, Research: WORK, Refuter: REVIEW, Review: REVIEW, Orchestrator: [[/\baccepted\b/gi, "accepted", "good"]]};
+const OTHER = [[/^(?!(?:Builder|Refuter|Reviewer|Researcher|Debugger|Orchestrator) )[A-Z][a-z]+ (?:asked|approved|chose)\b/g, "Decision", ""],
+  [/\b(?:PRs?|pull requests?)\b[^.;:]{0,80}?\b(?:open(?:ed)?|merged|ready)\b/gi, "Pull request", "good"],
+  [/^(?:\S+ ){0,4}?published\b/gi, "Published", "good"], [/\bcommitted\b|^commit [0-9a-f]{7,}\b/gi, "Committed", "good"], [/\bfull suite\b/gi, "Tests", ""]];
+const COUNT = new RegExp(String.raw`\b(\d+|one|two|three) (?:[\w-]+ ){0,2}${MUST}`, "i"), WORDS = {one: 1, two: 2, three: 3};
+/** Where re first matches text without a "not" (or the like) right before the match's last word; -1 when nowhere. */
+function find(text, re){
+  for (const m of text.matchAll(re)) if (!/(?:\b(?:not|nothing|never|to be|cannot be)|n't)(?: yet)? $/i.test(text.slice(0, m.index + m[0].search(/\S+$/)))) return m.index;
+  return -1;
+}
+const hits = (text, verbs) => verbs.map(([re, word, tone]) => ({i: find(text, re), word, tone})).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+// A role counts only with a verb in its own sentence and before the next role; an aside in brackets names nobody. A rework
+// that gives its must-fix count shows the count.
 function roleMoments(text){
-  const at = ROLES.map(([role, re]) => ({role, i: text.search(re)})).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+  const plain = text.replace(/\([^()]*\)/g, s => " ".repeat(s.length));
+  const at = ROLES.map(([role, re]) => ({role, i: plain.search(re)})).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
   return at.flatMap(({role, i}, k) => {
-    const part = text.slice(i, at[k + 1]?.i), hits = VERBS[role].map(([re, word, tone]) => ({i: part.search(re), word, tone})).filter(x => x.i >= 0).sort((a, b) => a.i - b.i);
+    const end = plain.slice(i, at[k + 1]?.i).split(/\.(?=\s|$)/)[0].length, found = hits(plain.slice(i, i + end), VERBS[role]);
     // "Review panel done: needs changes" is a rework: the verdict says more than "done".
-    const hit = hits[0]?.word === "done" && VERBS[role] === REVIEW && hits.find(x => x.word !== "done" && x.word !== "started") || hits[0];
+    const hit = found[0]?.word === "done" && VERBS[role] === REVIEW && found.find(x => x.word !== "done" && x.word !== "started") || found[0];
     if (!hit) return [];
-    const n = hit.word === "rework" && VERBS[role] === REVIEW && COUNT.exec(part), found = n ? WORDS[n[1].toLowerCase()] ?? Number(n[1]) : 0;
-    return [{i, label: `${role} ${found ? "found " + found : hit.word}`, tone: hit.tone}];
+    const n = hit.word === "rework" && VERBS[role] === REVIEW && COUNT.exec(text.slice(i, i + end)), count = n ? WORDS[n[1].toLowerCase()] ?? Number(n[1]) : 0;
+    return [{i, label: `${role} ${count ? "found " + count : hit.word}`, tone: hit.tone}];
   });
 }
 function byWords(text){
   if (/^plan\b/i.test(text)) return {label: "Plan", tone: ""};
-  const all = roleMoments(text).concat(OTHER.map(([re, label, tone]) => ({i: text.search(re), label, tone})).filter(x => x.i >= 0));
+  const all = roleMoments(text).concat(hits(text, OTHER).map(({i, word, tone}) => ({i, label: word, tone})));
   const first = all.sort((a, b) => a.i - b.i)[0];
   return first ? {label: first.label, tone: first.tone} : null;
 }
