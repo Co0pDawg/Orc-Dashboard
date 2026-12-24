@@ -159,6 +159,40 @@ export function sprintClock(sprint, completed, nowMs){
   return {clock, minutes, left: gap(clock - minutes), over: past ? gap(minutes - clock) : 0, past, pct: Math.min(100, ms / (clock * 600)), core: whole(since(Date.parse(sprint.coreComplete))), finished};
 }
 
+// A change report is optional and written by an agent, so every part is read tolerantly: a bad item, code entry or
+// list entry is dropped and never hides the rest. An unknown risk sorts at the top with high so it is never buried.
+const RISK_RANK = {high: 0, unknown: 0, medium: 1, low: 2};
+const plainList = arr => Array.isArray(arr) ? arr.filter(x => typeof x === "string").map(x => x.trim()).filter(Boolean) : [];
+const idList = arr => Array.isArray(arr) ? arr.map(words).filter(Boolean) : [];
+const codeText = v => typeof v === "string" && v.trim() ? v : "";
+const cleanCode = c => {
+  const file = words(c.file), lines = words(c.lines);
+  return file && lines ? {file, lines, method: words(c.method), before: codeText(c.before), after: codeText(c.after)} : null;
+};
+const cleanItem = it => {
+  const title = words(it.title);
+  if (!title) return null;
+  const raw = typeof it.risk === "string" ? it.risk.trim().toLowerCase() : "";
+  const risk = raw === "high" || raw === "medium" || raw === "low" ? raw : "unknown";
+  return {
+    title, ids: idList(it.ids), risk, why: words(it.why), happened: words(it.happened), change: words(it.change),
+    code: listOf(it.code).filter(c => !Array.isArray(c)).map(cleanCode).filter(Boolean),
+    tests: plainList(it.tests), open: words(it.open)
+  };
+};
+/** A session doc's `report`, cleaned and sorted riskiest first (unknown counts as high); null when absent or unreadable. */
+export function reportOf(d){
+  const r = d && d.report;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+  const items = listOf(r.items).filter(x => !Array.isArray(x)).map(cleanItem).filter(Boolean);
+  if (!items.length) return null;
+  items.sort((a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk]);
+  return {
+    at: words(r.at), commit: words(r.commit), base: words(r.base), summary: words(r.summary),
+    items, checked: plainList(r.checked), notRun: plainList(r.notRun)
+  };
+}
+
 // A card's `tokens` should be a number, but writers have also stored text ("41k", "builder 305735 + refuter 174644",
 // "324k (105.6k builder, 128k refuter)") and one count per agent ({builder: 347951, refuter: 212297}).
 const scaled = (n, unit) => Math.round(Number(n.replace(/,/g, "")) * ({k: 1e3, m: 1e6}[(unit || "").toLowerCase()] || 1));

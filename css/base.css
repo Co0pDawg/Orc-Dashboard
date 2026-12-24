@@ -27,7 +27,7 @@ body:not([data-view="board"]) .bar-row2{display:none}
 .skin .on{color:var(--ink)}
 
 /* buttons and edit controls, shared shape */
-.btn{font:inherit;font-size:12.5px;font-weight:600;min-height:28px;min-width:28px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn{font:inherit;font-size:12.5px;font-weight:600;min-height:28px;min-width:28px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-sizing:border-box}
 .btn:hover{border-color:var(--accent)}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .btn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -151,10 +151,51 @@ body:not([data-view="board"]) .settings [data-page="board"],body:not([data-view=
 .slot.min{align-self:start}
 .slot.min > :not(.chead):not(.ph):not(h3):not(.edit):not(.corner){display:none}
 
-/* ---------- Board | Time pages: one shell, the body's data-view picks which one shows ---------- */
+/* ---------- Board | Time | Report pages: one shell, the body's data-view picks which one shows ---------- */
 .views{display:flex;gap:6px}
-body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
+body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,body:not([data-view="report"]) .report-view{display:none}
 .time-view{display:grid;gap:14px;min-width:0}
+/* Session report page (js/render/report.js): full width, prose capped near 80ch, code allowed wider and scrolls inside. */
+.report-view{display:grid;gap:22px;min-width:0}
+.rp-top{display:flex;align-items:center;gap:10px}
+.rp-head{display:grid;gap:12px;min-width:0}
+.rp-title{margin:0;overflow-wrap:anywhere}
+.rp-title:focus{outline:none}
+.rp-title:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.rp-sec{display:grid;gap:14px;min-width:0}
+.rp-sec > h2{margin:0}
+.rp-msg,.rp-summary{margin:0;max-width:80ch;overflow-wrap:anywhere}
+.rp-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;font-variant-numeric:tabular-nums}
+.rp-items{display:grid;gap:16px;min-width:0}
+.rp-item{display:grid;gap:12px;min-width:0;padding:16px}
+.rp-item-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.rp-item-head h3{margin:0;overflow-wrap:anywhere}
+.rp-risk{display:inline-flex;align-items:center;white-space:nowrap;font-weight:600;padding:2px 9px}
+.rp-ids{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.rp-part{display:grid;gap:4px;min-width:0}
+.rp-part p{margin:0;max-width:80ch;overflow-wrap:anywhere}
+.rp-lbl{font-weight:600}
+.rp-code-details{display:grid;gap:8px;min-width:0}
+.rp-code-details summary{cursor:pointer;min-height:24px;min-width:24px;display:inline-flex;align-items:center;gap:6px;justify-self:start;user-select:none}
+.rp-code-list{display:grid;gap:12px;min-width:0}
+.rp-code-entry{display:grid;gap:6px;min-width:0}
+.rp-code-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0;overflow-wrap:anywhere}
+.rp-diff{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.rp-diff.rp-both{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:960px){.rp-diff.rp-both{grid-template-columns:minmax(0,1fr)}}
+.rp-pane{display:grid;gap:4px;min-width:0;align-content:start}
+.rp-pane pre{margin:0;padding:10px 12px;overflow-x:auto;max-width:100%;box-sizing:border-box}
+.rp-pane code{font-family:var(--f-mono);font-size:12.5px;line-height:1.45;white-space:pre;display:block}
+.rp-list{margin:0;padding-left:20px;display:grid;gap:4px;max-width:80ch;overflow-wrap:anywhere}
+.rp-foot{display:grid;gap:14px;min-width:0}
+.rp-foot-sec{display:grid;gap:6px;min-width:0}
+.rp-foot-sec h3{margin:0}
+.rp-open{padding:10px 12px;max-width:80ch}
+/* Full-page timeline: unclamped, no inner scroll box, text lines capped near 80ch. */
+.lt-full{list-style:none;margin:0;padding:0;display:grid;min-width:0}
+.lt-full .lt-row span{display:block;-webkit-line-clamp:unset;overflow:visible;max-width:80ch}
+.lt-full .lt-row small{max-width:80ch}
+.rp-timeline .lt-notes{justify-self:start}
 .time-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .tabs,.tnav{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tabs .btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
@@ -350,7 +391,8 @@ body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
 /* ---------- Phones: nothing outside this block sizes these layouts. Reading a day needs no tapping (STANDARDS: Accessibility has the 44px rule). ---------- */
 @media (max-width:640px){
   /* 44px controls. A skin rule that sets its own size is overridden in that skin's phone block. */
-  .btn,.more,.scrum,.ent-fold,.pedit,.search-btn,.wk-date,.mo-date,.chip-main,.chip-x,.sess .fold{min-width:44px;min-height:44px}
+  .btn,.more,.scrum,.ent-fold,.pedit,.search-btn,.wk-date,.mo-date,.chip-main,.chip-x,.sess .fold,.rp-code-details summary{min-width:44px;min-height:44px}
+  a.rp-loc,.rp-ids a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
   .btn,.scrum,.cp{font-size:14px}
   .btn{box-sizing:border-box}
   .scrum{padding:6px 12px}

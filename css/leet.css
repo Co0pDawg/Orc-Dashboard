@@ -198,12 +198,51 @@
 .leet .tour-btns .btn{min-height:24px}
 /* Today wears the header's own color (the bar border token), so it follows the theme like the bar does. */
 .leet .status .day-nav [data-dnav="0"][aria-pressed="true"]{background:var(--t-bar);border-color:var(--t-bar);color:var(--t-bg)}
+/* Session report page */
+.leet .report-view{border:1px solid var(--t-faint);border-radius:var(--t-r);padding:12px 16px 16px}
+.leet .rp-title{font-size:clamp(17px,2.4vw,22px);font-weight:700;color:var(--t-ink)}
+.leet .rp-title:focus-visible{outline:1px solid var(--t-lime);outline-offset:2px}
+.leet .rp-sec > h2{font-size:14px;color:var(--t-ink);border-bottom:1px solid var(--t-faint);padding-bottom:4px}
+.leet .rp-sec > h2::before{content:"## ";color:var(--t-dim)}
+.leet .rp-msg{color:var(--t-dim)}
+.leet .rp-err{color:var(--t-red)}
+.leet .rp-summary{color:var(--t-ink)}
+.leet .rp-meta{color:var(--t-dim)}
+.leet .rp-meta b,.leet .rp-counts{color:var(--t-ink);font-weight:500}
+.leet .rp-item{background:var(--t-pane);border:1px solid var(--t-faint);border-left:2px solid var(--t-faint);border-radius:var(--t-r);padding:12px 14px}
+.leet .rp-item.rp-risk-high{border-left-color:var(--t-red)}
+.leet .rp-item.rp-risk-medium{border-left-color:var(--t-amber)}
+.leet .rp-item.rp-risk-low{border-left-color:var(--t-green)}
+.leet .rp-item-head h3{font-size:14px;font-weight:700;color:var(--t-ink)}
+.leet .rp-risk{border:1px solid var(--t-faint);border-radius:var(--t-r);padding:0 6px;font-weight:500}
+.leet .rp-risk.rp-risk-high{color:var(--t-red);background:var(--t-red-bg);border-color:var(--t-red)}
+.leet .rp-risk.rp-risk-medium{color:var(--t-amber);border-color:var(--t-amber)}
+.leet .rp-risk.rp-risk-low{color:var(--t-green);border-color:var(--t-green)}
+.leet .rp-lbl{color:var(--t-dim);font-weight:500}
+.leet .rp-code-details summary{color:var(--t-green)}
+.leet .rp-code-details summary:hover{color:var(--t-bar)}
+.leet .rp-method,.leet .rp-tests code,.leet .rp-pane code{font-family:var(--t-mono)}
+.leet .rp-method{color:var(--t-lime);font-weight:500}
+.leet .rp-loc{color:var(--t-dim)}
+.leet a.rp-loc{color:var(--t-green);text-decoration:none}
+.leet a.rp-loc:hover{text-decoration:underline}
+.leet .rp-id{color:var(--t-ink);font-weight:700;text-decoration:none}
+.leet .rp-id:hover{text-decoration:underline}
+.leet .rp-pane-lbl{color:var(--t-dim)}
+.leet .rp-pane pre{background:var(--t-bg);border:1px solid var(--t-faint);border-radius:var(--t-r)}
+.leet .rp-open{background:var(--t-bg);border:1px solid var(--t-amber);border-left:2px solid var(--t-amber);border-radius:var(--t-r)}
+.leet .rp-open .rp-lbl{color:var(--t-amber)}
+.leet .rp-foot-sec h3{font-size:13.5px;color:var(--t-ink)}
+.leet .rp-foot-sec h3::before{content:"### ";color:var(--t-dim)}
+.leet .lt-full.feed{max-height:none;overflow:visible;margin:0;padding:0;gap:4px}
+.leet .lt-full.feed li{margin:0;padding:2px 0}
 /* Phones (css/base.css has the layouts): the sizes this skin sets itself, at 44px. */
 @media (max-width:640px){
   .leet .more,.leet .cfold,.leet .pedit,.leet .chip .chip-x,.leet .status .gear,.leet .views .btn,.leet .tour-btns .btn,.leet .status .day-nav .btn{min-width:44px;min-height:44px}
   .leet .chip button,.leet .status .day-nav input{min-height:44px}
   .leet .status .day-nav input{padding:6px 10px}
-  .leet .ph .id,.leet .facts a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+  .leet .ph .id,.leet .facts a,.leet .rp-id{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+  .leet .report-view,.leet .rp-item{padding:10px}
   .leet .tl-h,.leet .ent-strip{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--t-ink);letter-spacing:0}
   .leet .ent-head h2{font-size:13.5px}
   .leet .tl-h::before,.leet .ent-strip::before{content:"## ";color:var(--t-dim)}

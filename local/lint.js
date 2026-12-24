@@ -34,6 +34,7 @@ export function lint(collection, data, {sessionExists} = {}){
         if (typeof t !== "string" || !t.startsWith("https://") || !t.includes("{id}")) w.push(`links.${k} must be an https:// template containing {id}`);
     }
     if (data.sprint !== undefined) sprintLint(data.sprint, w);
+    if (data.report !== undefined) reportLint(data.report, w);
   } else {
     if (data.stages !== undefined && !isLegacyStages(data.stages)){
       if (!Array.isArray(data.stages)) w.push("stages is not an array of {label, state}");
@@ -67,6 +68,52 @@ function sprintLint(s, w){
     "an ISO at with offset and a title; detail, caughtBy, fix and guard are text");
   for (const [k, a] of [["tests", "passed"], ["hidden", "found"]])
     if (s[k] !== undefined && !(isObj(s[k]) && [s[k][a], s[k].total].every(n => Number.isInteger(n) && n >= 0))) w.push(`sprint.${k} needs whole numbers ${a} and total`);
+}
+
+// The optional `report` (change report) on a session doc. Checked strictly against the contract; js/model.js reportOf is the tolerant reader.
+const RISKS = ["high", "medium", "low"];
+const isSha = v => typeof v === "string" && /^[0-9a-f]{7,40}$/i.test(v);
+const nonEmpty = v => typeof v === "string" && v.trim().length > 0;
+const isRepoPath = p => typeof p === "string" && p.length > 0 && !p.startsWith("/") && !p.endsWith("/") && !p.includes("\\") && !/^[a-zA-Z]:/.test(p)
+  && p.split("/").every(s => s && s !== "." && s !== "..");
+const isLineRange = s => {
+  if (typeof s !== "string") return false;
+  const m = /^(\d+)(?:-(\d+))?$/.exec(s);
+  if (!m) return false;
+  const a = Number(m[1]), b = m[2] ? Number(m[2]) : null;
+  return a >= 1 && (b === null || b >= a);
+};
+function reportLint(r, w){
+  if (!isObj(r)) { w.push("report is not an object"); return; }
+  if (!isIso(r.at)) w.push(`report.at is not an ISO time with offset: ${JSON.stringify(r.at)}`);
+  if (r.commit !== undefined && !isSha(r.commit)) w.push(`report.commit is not a git sha: ${JSON.stringify(r.commit)}`);
+  if (r.base !== undefined && !isSha(r.base)) w.push(`report.base is not a git sha: ${JSON.stringify(r.base)}`);
+  if (!nonEmpty(r.summary)) w.push("report.summary must be non-empty text");
+  const strList = (arr, where) => {
+    if (arr === undefined) return;
+    if (!Array.isArray(arr)) { w.push(`${where} is not an array`); return; }
+    arr.forEach((x, i) => { if (!nonEmpty(x)) w.push(`${where}[${i}] must be non-empty text`); });
+  };
+  if (!Array.isArray(r.items) || !r.items.length) w.push("report.items must be a non-empty array");
+  else r.items.forEach((it, i) => {
+    const p = `report.items[${i}]`;
+    if (!isObj(it)) { w.push(`${p} is not an object`); return; }
+    for (const k of ["title", "why", "happened", "change"]) if (!nonEmpty(it[k])) w.push(`${p}.${k} must be non-empty text`);
+    if (!RISKS.includes(it.risk)) w.push(`${p}.risk ${JSON.stringify(it.risk)} is not high, medium or low`);
+    strList(it.ids, `${p}.ids`);
+    strList(it.tests, `${p}.tests`);
+    if (it.open !== undefined && typeof it.open !== "string") w.push(`${p}.open must be text`);
+    if (!Array.isArray(it.code) || !it.code.length) w.push(`${p}.code must be a non-empty array`);
+    else it.code.forEach((c, j) => {
+      const cp = `${p}.code[${j}]`;
+      if (!isObj(c)) { w.push(`${cp} is not an object`); return; }
+      if (!isRepoPath(c.file)) w.push(`${cp}.file must be a repo-relative path with forward slashes: ${JSON.stringify(c.file)}`);
+      if (!isLineRange(c.lines)) w.push(`${cp}.lines must be a line or range: ${JSON.stringify(c.lines)}`);
+      for (const k of ["method", "before", "after"]) if (c[k] !== undefined && typeof c[k] !== "string") w.push(`${cp}.${k} must be text`);
+    });
+  });
+  strList(r.checked, "report.checked");
+  strList(r.notRun, "report.notRun");
 }
 
 // A lookup that throws (an id the store rejects, like "sessions/abc") means the reference is bad: a warning, never an error,

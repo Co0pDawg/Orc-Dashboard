@@ -4,7 +4,7 @@ import "./partials/settings-menu.js";
 import {state} from "./state.js";
 import {saveSkin, saveShown} from "./prefs.js";
 import {$, toggle, render, fitCols, startBoard, setDay, today, visible, doneOnDay, say} from "./board.js";
-import {hashDay, pageHash, t12} from "./util.js";
+import {hashDay, hashReport, rollHash, pageHash, t12} from "./util.js";
 import {createConn, connText, showNotice} from "./conn.js";
 import {snapDocs, prunedShown} from "./model.js";
 import {renderChooser, renderTokens, initChooser, openSearch} from "./chooser.js";
@@ -12,6 +12,7 @@ import {keepOpened} from "./search.js";
 import {initLayoutEdit} from "./layout-edit.js";
 import {initSettings} from "./settings.js";
 import {initTime, showTime, renderTime} from "./time/controller.js";
+import {initReport, showReport, renderReport} from "./report-view.js";
 import {initTour, autoTour} from "./tour-ui.js";
 
 function applySkin(){
@@ -21,14 +22,24 @@ function applySkin(){
   toggle.checked = skin === "leet";
   $("lbl-sleek").classList.toggle("on", skin !== "leet");
   $("lbl-leet").classList.toggle("on", skin === "leet");
-  renderChooser(); render(); renderTime();
+  renderChooser(); render(); renderTime(); renderReport();
 }
 
+// Report is "#report=<encoded session id>", parsed first and anchored at the start (ids carry dates and can contain "time").
 // Board is "#board" or no hash (today) or "#board-yyyy-MM-dd"; Time is "#time", "#time-week" or "#time-month", optionally
 // followed by "-yyyy-MM-dd". A Time hash without a date keeps the shared day. Dev preview flags (leet, pal-<id>, stack, ...)
 // may share the hash, so tokens are found anywhere in it.
 function route(){
-  const h = location.hash, m = /\btime(?:-(week|month))?/.exec(h), time = !!m;
+  const h = location.hash, prev = document.body.dataset.view, rep = hashReport(h);
+  if (rep){
+    // Opening a report keeps the viewer's day untouched; on a direct cold load, seed today so Back and tokens work.
+    if (!state.day) setDay(today());
+    document.body.dataset.view = "report";
+    document.querySelectorAll("[data-go]").forEach(b => b.removeAttribute("aria-current"));
+    showReport(rep, prev !== "report");
+    return;
+  }
+  const m = /\btime(?:-(week|month))?/.exec(h), time = !!m;
   // A dated hash picks the day; plain "#board" is today; plain "#time" keeps the shared day (today on a fresh load).
   setDay(hashDay(h) || (time && state.day) || today());
   // An opened search result stays pinned only while the Board stays on its day (its own hash write lands here too).
@@ -39,10 +50,12 @@ function route(){
   if (time) showTime(m[1] || "day", state.day); else { renderChooser(); render(); }
 }
 // A viewer who never picked a day follows today: at midnight the hash's old date (Time writes one) moves to today too.
+// A report hash is left alone, since rewriting the date in its session id would point the URL at another session.
 function rollDay(){
   if (state.dayPicked || state.day === today()) return;
-  const h = location.hash.slice(1);
-  if (hashDay(h)) try { location.hash = h.replace(hashDay(h), today()); } catch {}
+  if (hashReport(location.hash)){ setDay(today()); renderTokens(); return; }
+  const next = rollHash(location.hash, today());
+  if (next) try { location.hash = next; } catch {}
   setDay(today()); route();
 }
 
@@ -54,13 +67,14 @@ state.conn = createConn((down, lastOk) => {
 // window.claude.use("db") resolves after first paint, so the empty state renders before any data arrives.
 async function boot(){
   state.db = await (window.claude?.use?.("db") ?? null);
-  if (!state.db){ autoTour(); return; }
+  if (!state.db){ state.sessionsLoaded = true; renderReport(); autoTour(); return; }
   state.db.collection("sessions").orderBy("updated", "desc").onSnapshot(snap => {
+    state.sessionsLoaded = true;
     state.conn.ok("sessions");
     state.sessions = snapDocs(snap);
     const keep = prunedShown(state.shown, state.sessions);
     if (keep.length !== state.shown.length){ state.shown = keep; saveShown(state.shown); }
-    renderChooser(); render(); renderTime();
+    renderChooser(); render(); renderTime(); renderReport();
   }, () => state.conn.fail("sessions"));
   // Progress lines arrive often: the chips re-render only when the day's chip set changes, so a focused chip keeps focus.
   const chipKey = () => visible().map(s => s.id).join() + "|" + doneOnDay();
@@ -69,7 +83,7 @@ async function boot(){
     const before = chipKey();
     state.cards = snapDocs(snap).map(d => ({_id: d.id, ...d.data}));
     if (chipKey() !== before) renderChooser(); else renderTokens();
-    render(); renderTime();
+    render(); renderTime(); renderReport();
     // ponytail: a short wait lets the per-session card subscriptions paint before the first-visit tour looks for targets.
     setTimeout(autoTour, 400);
   }, () => state.conn.fail("cards"));
@@ -82,6 +96,7 @@ toggle.addEventListener("change", () => { state.skin = toggle.checked ? "leet" :
 initLayoutEdit();
 initSettings();
 initTime();
+initReport(route);
 initTour();
 document.querySelector(".views").addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
@@ -91,7 +106,7 @@ document.querySelector(".views").addEventListener("click", e => {
 addEventListener("hashchange", route);
 // "/" jumps to session search unless the viewer is typing somewhere already.
 addEventListener("keydown", e => {
-  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || document.body.dataset.view === "time" || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || document.body.dataset.view !== "board" || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
   e.preventDefault(); openSearch();
 });
 setInterval(rollDay, 30000);

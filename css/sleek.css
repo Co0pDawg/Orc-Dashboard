@@ -127,6 +127,40 @@
 .sleek .tour-pop{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .sleek .tour-n{font-size:12px;color:var(--muted)}
 .sleek .tour-pop h2{font-family:var(--f-display)}
+/* Session report page */
+.sleek .report-view{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}
+.sleek .rp-title{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,3.2vw,30px);line-height:1.15;text-wrap:balance}
+.sleek .rp-sec > h2{font-family:var(--f-display);font-weight:700;font-size:19px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.sleek .rp-msg{color:var(--muted)}
+.sleek .rp-err{color:var(--bad-text);font-weight:600}
+.sleek .rp-summary{font-size:15px;line-height:1.55}
+.sleek .rp-meta{color:var(--muted);font-size:13px}
+.sleek .rp-meta b,.sleek .rp-counts{color:var(--ink);font-weight:600}
+.sleek .rp-item{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px}
+.sleek .rp-item.rp-risk-high{border-left-color:var(--bad)}
+.sleek .rp-item.rp-risk-medium{border-left-color:var(--run)}
+.sleek .rp-item.rp-risk-low{border-left-color:var(--ok)}
+.sleek .rp-item-head h3{font-family:var(--f-display);font-weight:600;font-size:17px;line-height:1.25}
+.sleek .rp-risk{font-size:12px;border-radius:99px}
+.sleek .rp-risk.rp-risk-high{background:var(--bad-soft);color:var(--bad-text)}
+.sleek .rp-risk.rp-risk-medium{background:var(--run-soft);color:var(--run-text)}
+.sleek .rp-risk.rp-risk-low{background:var(--ok-soft);color:var(--ok-text)}
+.sleek .rp-lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.sleek .rp-code-details summary{color:var(--accent)}
+.sleek .rp-code-details summary:hover{text-decoration:underline}
+.sleek .rp-method,.sleek .rp-tests code{font-family:var(--f-mono);font-size:12.5px}
+.sleek .rp-method{font-weight:600;color:var(--ink)}
+.sleek .rp-loc{font-family:var(--f-mono);font-size:12.5px;color:var(--muted)}
+.sleek a.rp-loc{color:var(--accent);text-decoration:none}
+.sleek a.rp-loc:hover{text-decoration:underline}
+.sleek .rp-pane-lbl{font-size:11.5px;font-weight:600;color:var(--muted)}
+.sleek .rp-pane pre{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sleek .rp-open{background:var(--run-soft);border-left:3px solid var(--run);border-radius:8px}
+.sleek .rp-open .rp-lbl{color:var(--run-text)}
+.sleek .rp-foot-sec h3{font-family:var(--f-display);font-weight:600;font-size:15px}
+.sleek .lt-full{gap:0}
+.sleek .lt-full .lt-row{display:grid;gap:2px;padding:0 0 14px 14px;border-left:2px solid var(--line);overflow-wrap:anywhere}
+.sleek .lt-full time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 /* Phones (css/base.css has the layouts): the sizes this skin sets itself, at 44px. */
 @media (max-width:640px){
   .sleek .more,.sleek .cfold,.sleek .pedit{min-width:44px;min-height:44px}
@@ -135,7 +169,8 @@
   .sleek .views .btn{padding:3px 10px}
   .sleek .chip button{font-size:14px}
   .sleek .chip .chip-x{padding:0}
-  .sleek .sess,.sleek .time-view{padding:12px}
+  .sleek .sess,.sleek .time-view,.sleek .report-view{padding:12px}
+  .sleek .rp-item{padding:12px}
   .sleek .time-label{font-size:21px}
   .sleek .tl-h,.sleek .ent-strip{font-family:var(--f-display);font-weight:600}
   .sleek .wk-card{background:var(--bg)}
