@@ -24,6 +24,9 @@ test("a line is named from its words: the first role that did something, else wh
     ["refuter (Mid; builder used many tokens) dispatched", "Refuter started"], ["builder stopped mid-task (part one done, it says)", null], ["builder reported interim", null],
     ["second reviewer did not run: usage limit. Session done", null], ["builder starts on the plug-in; refuter ACCEPT", "Refuter passed"],
     ["refuter round 2: 3 must-fixes resolved, one small guard left", null], ["refuter: test gap only; fixed inline and accepted", null], ["Reviewer and refuter accepted (8 of 8)", "Refuter passed"],
+    ["refuter: ACCEPT 16, REWORK 3 (tests); builders resumed", "Refuter rework"], ["refuter ACCEPT on REWORK 1", "Refuter passed"], ["refuter ACCEPT, rework fixes verified", "Refuter passed"],
+    ["review panel on the fix: 0 issue; fix round dispatched", null], ["the kitchen and research layouts done", null], ["the item research done: 30 rules", "Research done"],
+    ["refuter done: no code must-fix", "Refuter done"], ["refuter REWORK on the spec; builder resumed for 3 must-fixes", "Refuter rework"], ["refuter ACCEPT, no rework needed", "Refuter passed"], ["builder will be dispatched", null],
     ["refuter waits: builder done, tests next", "Builder done"],     ["Audit confirmed: the copies differ", null], ["Builder asked which port to use", null], ["builder rework pushed", "Builder done"], ["builder not done yet", null], ["nothing committed", null],
     ["PR cannot be merged", null], ["PR to be opened later", null], ["PR not ready; PR #3 opened", "Pull request"], ["debugger dispatched", "Debugger started"], ["researcher done: 3 facts", "Research done"],
     ["builder waits for its test run", null], ["Cause found: the list is copied on every read", null], ["PR not opened yet", null], ["not committed", null], ["", null],
@@ -36,6 +39,8 @@ test("kind wins over the words, except that a build or review says who did it wh
   assert.deepEqual(momentOf({at, text: "refuter dispatched later", kind: "decision"}), {label: "Decision", tone: ""});
   assert.equal(label("Refuter on slice 1: REWORK, one must-fix", {kind: "review"}), "Refuter found 1");
   assert.equal(label("Slice 1 runs", {kind: "build"}), "Build");
+  assert.equal(label("builder done", {kind: "build"}), "Builder done");
+  assert.equal(momentOf({at, text: "builder rework 2 under way"}).tone, "run");
   assert.equal(label("Rows vanished", {kind: "correction"}), "Found bug");
   for (const kind of ["other", "toString", 7]) assert.equal(label("builder done", {kind}), "Builder done");
 });
