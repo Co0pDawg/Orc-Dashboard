@@ -10,6 +10,7 @@ import {ymd} from "./time/render.js";
 import {sprintClock} from "./model.js";
 import {sprintClockText} from "./render/sprint.js";
 import {timelineHtml} from "./render/timeline.js";
+import {reportLinkInfo} from "./render/report.js";
 
 /** Element by id. */
 export const $ = id => document.getElementById(id);
@@ -168,14 +169,15 @@ function openView(sid){
   el.dataset.sid = sid; tiles.id = "tiles-" + (++state.viewSeq);
   fold.type = "button"; fold.setAttribute("aria-controls", tiles.id);
   fold.addEventListener("click", () => toggleFold(sid));
-  const mover = mk("span", "mover"), hide = mk("button", "btn hide-done"), sedit = mk("button", "btn sedit");
+  const mover = mk("span", "mover"), hide = mk("button", "btn hide-done"), sedit = mk("button", "btn sedit"), rep = mk("a", "btn rep-link");
+  rep.dataset.reportLink = "";
   hide.type = "button"; sedit.type = "button"; sedit.dataset.sedit = sid; sedit.title = "Edit position";
   hide.addEventListener("click", () => {
     if (state.hideDone[sid]) delete state.hideDone[sid]; else state.hideDone[sid] = true;
     saveHideDone(state.hideDone); say(`Finished cards ${state.hideDone[sid] ? "hidden" : "shown"}.`); render();
   });
-  ctl.append(mover, sedit, hide, fold); shead.append(summary, ctl); el.append(shead, tiles);
-  const v = {el, summary, ctl, mover, sedit, hide, fold, tiles, cards: [], stop: null, sortable: null};
+  ctl.append(mover, sedit, hide, rep, fold); shead.append(summary, ctl); el.append(shead, tiles);
+  const v = {el, summary, ctl, mover, sedit, hide, rep, fold, tiles, cards: [], stop: null, sortable: null};
   v.stop = state.db.collection("cards").where("session", "==", sid).onSnapshot(snap => {
     v.cards = snapDocs(snap).map(d => ({_id: d.id, ...d.data})).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     state.conn?.ok("cards:" + sid); render();
@@ -232,6 +234,12 @@ export function render(){
     v.hide.setAttribute("aria-pressed", String(hid));
     v.hide.textContent = hideDoneText(nDone, state.skin === "leet");
     v.hide.title = hid ? "Show this session's finished cards" : "Hide this session's finished cards";
+    // Always visible, even while the session is folded.
+    const rl = reportLinkInfo(sess, state.skin === "leet");
+    v.rep.setAttribute("href", rl.href);
+    v.rep.textContent = rl.text;
+    v.rep.setAttribute("aria-label", rl.label);
+    v.rep.title = rl.title;
     // A live snapshot rewrites the header, so a focused sprint toggle in it gets focus back.
     const sub = v.summary.contains(document.activeElement) && document.activeElement.dataset.subs;
     try { v.summary.innerHTML = headHtml(sess, v.cards); }

@@ -151,10 +151,122 @@ body:not([data-view="board"]) .settings [data-page="board"],body:not([data-view=
 .slot.min{align-self:start}
 .slot.min > :not(.chead):not(.ph):not(h3):not(.edit):not(.corner){display:none}
 
-/* ---------- Board | Time pages: one shell, the body's data-view picks which one shows ---------- */
+/* ---------- Board | Time | Report pages: one shell, the body's data-view picks which one shows ---------- */
 .views{display:flex;gap:6px}
-body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
+body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,body:not([data-view="report"]) .report-view{display:none}
 .time-view{display:grid;gap:14px;min-width:0}
+/* Session report page (js/render/report.js): full width, prose capped near 80ch, code allowed wider and scrolls inside. */
+/* Any single long word (an id, a status, a branch) breaks inside the page. */
+.report-view{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0;overflow-wrap:anywhere}
+.report-view a,.report-view .facts span{min-width:0;max-width:100%}
+.report-view .sp-list em{white-space:normal}
+/* The two links that look like buttons (this page's Back, a session header's Report). */
+a.rp-back,a.rep-link{text-decoration:none;box-sizing:border-box}
+a.rp-loc,.rp-ids a{display:inline-flex;align-items:center;min-width:24px;min-height:24px}
+.rp-top{display:flex;align-items:center;gap:10px}
+.rp-head{display:grid;gap:12px;min-width:0}
+.rp-title{margin:0;overflow-wrap:anywhere}
+/* Focus lands here only to tell a screen reader the page changed; the title is not a control, so it draws no ring. */
+.rp-title:focus{outline:none}
+.rp-sec{display:grid;gap:14px;min-width:0}
+.rp-sec > h2{margin:0}
+.rp-msg,.rp-summary{margin:0;max-width:80ch;overflow-wrap:anywhere}
+.rp-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;font-variant-numeric:tabular-nums}
+.rp-items{display:grid;gap:16px;min-width:0}
+.rp-item{position:relative;display:grid;gap:12px;min-width:0;padding:16px;box-sizing:border-box}
+.rp-item-head{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.rp-item-head h3{flex:1 1 0;min-width:min(100%,240px);margin:0;overflow-wrap:anywhere}
+/* The whole header line opens and closes the item; the id links stay clickable above it. */
+.rp-toggle{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:24px;min-height:28px;max-width:100%;text-align:left;cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.rp-toggle::after{content:"";position:absolute;inset:0}
+.rp-name{min-width:0;overflow-wrap:anywhere}
+.rp-risk,.rp-still{display:inline-flex;align-items:center;white-space:nowrap;font-weight:600;padding:2px 9px}
+.rp-ids{position:relative;z-index:1;min-width:0;max-width:100%;display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.rp-brief{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}
+.rp-item:not(.rp-shut) .rp-brief,.rp-item:not(.rp-shut) .rp-still,.rp-shut > .rp-body{display:none}
+.rp-shut{gap:6px}
+.rp-body{display:grid;gap:14px;min-width:0}
+.rp-text{display:grid;gap:12px;min-width:0;align-content:start}
+.rp-part{display:grid;gap:4px;min-width:0}
+.rp-part p{margin:0;max-width:80ch;overflow-wrap:anywhere}
+.rp-lbl{font-weight:600}
+/* Before sits beside After when the code column itself has the room, whatever the page's width. */
+.rp-code{display:grid;gap:8px;min-width:0;align-content:start;container-type:inline-size}
+.rp-code-list{display:grid;gap:16px;min-width:0}
+.rp-code-entry{display:grid;gap:6px;min-width:0}
+.rp-code-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0;overflow-wrap:anywhere}
+.rp-diff{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+@container (min-width:640px){.rp-diff.rp-both{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rp-pane{display:grid;gap:4px;min-width:0;align-content:start}
+.rp-pane pre{margin:0;padding:10px 12px;overflow-x:auto;max-width:100%;box-sizing:border-box;scrollbar-width:thin}
+/* The scrollbar's room is always kept here, so a side that narrows does not grow taller and push the page down. */
+.rp-both pre{overflow-x:scroll}
+.rp-pane code{font-family:var(--f-mono);font-size:12.5px;line-height:1.45;white-space:pre;display:block}
+.rp-list{margin:0;padding-left:20px;display:grid;gap:4px;max-width:80ch;overflow-wrap:anywhere}
+/* Changed files no item describes: set off from the items, in the page's own accent and not a warning's colour. */
+.rp-undesc{display:grid;gap:8px;min-width:0;padding:12px 16px}
+.rp-undesc h3,.rp-undesc p{margin:0}
+.rp-undesc p{max-width:80ch}
+.rp-files{max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:32px}
+.rp-more{min-width:24px;min-height:24px}
+.rp-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px 32px;min-width:0}
+.rp-foot-sec{display:grid;gap:6px;min-width:0;align-content:start}
+.rp-foot-sec h3{margin:0}
+.rp-open{padding:10px 12px;max-width:80ch}
+/* The risk strip: one button per item, wider for a higher risk. Its colour is complete as rendered. */
+.rp-strip{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.rp-seg{position:relative;flex:1 1 0;min-width:24px;min-height:30px;padding:0 10px;overflow:hidden;font:inherit;font-size:12.5px;font-weight:600;text-align:left;border:0;cursor:pointer}
+.rp-seg.rp-risk-high{flex-grow:4}
+.rp-seg.rp-risk-medium{flex-grow:2.5}
+.rp-seg i{position:absolute;inset:0;transform-origin:0 50%}
+.rp-seg span{position:relative;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The reading marker sits in the page's side margin, outside the report, so it never covers any of it. */
+.rp-prog{position:fixed;z-index:5;top:50%;transform:translateY(-50%);left:max(5px,calc(50vw - 902px));width:5px;height:min(40vh,320px);display:flex;flex-direction:column;gap:4px;overflow:hidden;pointer-events:none}
+.rp-prog:has(> :nth-child(25)){gap:0}
+.rp-prog[hidden]{display:none}
+.rp-prog i{flex:1 1 0;min-height:0;overflow:hidden;opacity:.55}
+.rp-prog i.rp-risk-high{flex-grow:2}
+.rp-prog i[data-on]{opacity:1;flex-grow:4}
+.rp-prog b{display:block;height:100%;transform-origin:50% 0}
+@media (min-width:1100px){
+  .rp-split{grid-template-columns:minmax(0,min(64ch,40%)) minmax(0,1fr);gap:24px}
+  .lt-full .lt-row{grid-template-columns:var(--lt-time,16ch) minmax(0,1fr)}
+}
+/* Full-page timeline: unclamped, no inner scroll box, text lines capped near 80ch, a drawn line with one marker per moment. */
+.lt-rail{position:relative;min-width:0}
+.lt-rail::before,.lt-line{content:"";position:absolute;left:4px;top:6px;bottom:0;width:2px;transform-origin:50% 0}
+.lt-full{list-style:none;margin:0;padding:0;display:grid;min-width:0}
+.lt-full .lt-row{position:relative;overflow-wrap:anywhere}
+.lt-full .lt-row::before{position:absolute;left:0}
+.lt-full .lt-row > div{display:block;max-width:80ch}
+.lt-full .lt-tag,.lt-full .lt-card{margin-right:8px}
+.lt-full .lt-row span{display:inline;-webkit-line-clamp:unset;overflow:visible}
+.lt-full .lt-row small{display:block}
+.rp-timeline .lt-notes{justify-self:start}
+/* Report motion (js/report-motion.js sets the data-rp-* attributes, each skin's file has its keyframes). Nothing below hides
+   anything on paper or under reduced motion, and a focused item is never hidden. */
+@media screen and (prefers-reduced-motion:no-preference){
+  [data-rp-wait]:not(:focus-within){opacity:0}
+  [data-rp-size]{overflow:clip}
+  .rp-shut[data-rp-size] > .rp-body{display:grid}
+  .rp-shut[data-rp-size] > .rp-brief{display:none}
+  .rp-prog i{transition:flex-grow .2s var(--rp-ease),opacity .2s var(--rp-ease)}
+  @container (min-width:640px){
+    .rp-both{transition:grid-template-columns .24s var(--rp-ease)}
+    .rp-both:has(.rp-pane:first-child :focus-visible){grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+    .rp-both:has(.rp-pane:last-child :focus-visible){grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}
+  }
+  @media (hover:hover){@container (min-width:640px){
+    .rp-both:has(.rp-pane:first-child:hover){grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+    .rp-both:has(.rp-pane:last-child:hover){grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}
+  }}
+}
+/* Board to report and back: the named box grows from the session's header into the page. Its pictures keep their size and
+   are cut to the box, so no text stretches. */
+::view-transition-group(*){animation-duration:.28s;animation-timing-function:var(--rp-ease,ease)}
+::view-transition-old(*),::view-transition-new(*){animation-duration:.28s;animation-timing-function:var(--rp-fade,ease)}
+::view-transition-old(rp-page),::view-transition-new(rp-page),::view-transition-old(rp-title),::view-transition-new(rp-title){animation-timing-function:var(--rp-swap,ease)}
+::view-transition-old(rp-page),::view-transition-new(rp-page),::view-transition-old(rp-title),::view-transition-new(rp-title){width:100%;height:100%;object-fit:none;object-position:0 0;overflow:clip}
 .time-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .tabs,.tnav{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
 .tabs .btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
@@ -350,7 +462,11 @@ body:not([data-view="time"]) .time-view,[data-view="time"] #stack{display:none}
 /* ---------- Phones: nothing outside this block sizes these layouts. Reading a day needs no tapping (STANDARDS: Accessibility has the 44px rule). ---------- */
 @media (max-width:640px){
   /* 44px controls. A skin rule that sets its own size is overridden in that skin's phone block. */
-  .btn,.more,.scrum,.ent-fold,.pedit,.search-btn,.wk-date,.mo-date,.chip-main,.chip-x,.sess .fold{min-width:44px;min-height:44px}
+  .btn,.more,.scrum,.ent-fold,.pedit,.search-btn,.wk-date,.mo-date,.chip-main,.chip-x,.sess .fold,.rp-toggle,.rp-seg{min-width:44px;min-height:44px}
+  /* Too narrow for words: the segments are plain colour and their names stay with the buttons. */
+  .rp-seg span{display:none}
+  .rp-brief{-webkit-line-clamp:2}
+  a.rp-loc,.rp-ids a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
   .btn,.scrum,.cp{font-size:14px}
   .btn{box-sizing:border-box}
   .scrum{padding:6px 12px}

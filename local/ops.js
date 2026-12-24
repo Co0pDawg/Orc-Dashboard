@@ -30,7 +30,8 @@ function change(store, col, id, a, fn){
   if (a.ifVersion !== undefined && a.ifVersion !== null && a.ifVersion !== cur.version) throw new StoreError("conflict", `${col}/${id} is at version ${cur.version}, not ${a.ifVersion}`, cur.version);
   // fn returns the changed field's name, or [name, value] when the report is an appended entry rather than the whole field.
   const data = structuredClone(cur.data), r = fn(data), [field, value] = Array.isArray(r) ? r : [r, data[r]];
-  const left = newWarnings(store, col, cur.data, data);
+  // A report is always written whole, so what was wrong with the old one excuses nothing in the new.
+  const {report, ...rest} = cur.data, left = newWarnings(store, col, field === "report" ? rest : cur.data, data);
   const doc = store.set(col, id, data, {ifVersion: cur.version});
   // Warnings the doc already had stay visible: the CLI prints them to stderr.
   return {id, version: doc.version, [field]: value, ...(left.length ? {warnings: left.map(w => `${col}/${id}: ${w}`)} : {})};

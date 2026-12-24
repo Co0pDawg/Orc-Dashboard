@@ -64,9 +64,10 @@ export function startTour(isAuto = false, from = document.activeElement, noFlag 
 let tried = false;
 /** Starts the tour once per load on a first visit (board.toured unset). */
 // Waits until the sessions have painted, so their steps are not dropped. With no sessions the short tour shows but
-// the flag stays unset, so the full tour runs on a later visit.
+// the flag stays unset, so the full tour runs on a later visit. It never opens by itself over a session's report, which
+// has no steps of its own; leaving for the board calls this again (js/main.js).
 export function autoTour(){
-  if (tried || loadToured() || (state.sessions.length && !document.querySelector(".sess"))) return;
+  if (tried || document.body.dataset.view === "report" || loadToured() || (state.sessions.length && !document.querySelector(".sess"))) return;
   tried = true; startTour(true, document.activeElement, !state.sessions.length);
 }
 

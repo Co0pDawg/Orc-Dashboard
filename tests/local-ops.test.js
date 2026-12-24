@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import {start} from "../local/server.js";
 import {openStore} from "../local/store.js";
 import {lint, isIso} from "../local/lint.js";
-import {isoNow} from "../local/ops.js";
+import {isoNow, applyOp} from "../local/ops.js";
 
 const cli = fileURLToPath(new URL("../local/board.js", import.meta.url));
 const tmp = () => mkdtempSync(join(tmpdir(), "orc-ops-"));
@@ -106,6 +106,15 @@ test("cli: progress, event and checkin append with server times; text from words
   assert.match((await run(["progress", "s-log-b"])).err, /needs text/);
   assert.match((await run(["event", "nope", "x"])).err, /404/);
   await clean("sessions/s-log"); await clean("cards/s-log-b");
+});
+
+test("set-field report: a bad report is refused also over a stored bad one, which blocks no other write", () => {
+  const store = openStore(join(tmp(), "data")), bad = {at: "2026-11-15T10:00:00-05:00", summary: "S", notrun: ["x"], items: [{title: "t", risk: "low", why: "w", happened: "h", change: "c", code: [{file: "a.js", lines: "1"}]}]};
+  const {notrun, ...good} = bad, put = value => applyOp(store, "setField", {collection: "sessions", id: "s-r", field: "report", value});
+  store.set("sessions", "s-r", {title: "T", updated: isoNow(), events: [], report: bad});
+  assert.throws(() => put({...bad, summary: "Again"}), /unknown key "notrun"/);
+  applyOp(store, "event", {id: "s-r", text: "still writes"});
+  assert.equal(put(good).report.summary, "S");
 });
 
 test("cli: set-field parses JSON or keeps a string and touches updated; finish closes the session", async () => {
