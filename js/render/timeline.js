@@ -36,5 +36,5 @@ export function timelineHtml(sess, cards, leet, {full = false} = {}){
   const words = `${notes} note${notes > 1 ? "s" : ""}`;
   const more = notes ? `<button type="button" class="more lt-notes" data-subs="${esc(key)}" aria-expanded="${open}">${leet ? `[${open ? "-" : "+"}${words}]` : `${open ? "▾ Hide" : "▸ Show"} ${words}`}</button>` : "";
   const list = `<ol class="lt${full ? " lt-full" : ""}${leet ? " feed" : ""}">${rows.join("")}</ol>`;
-  return more + (rows.length ? full ? `<div class="lt-rail"><i class="lt-line" aria-hidden="true"></i>${list}</div>` : list : events.length ? "" : `<p class="${leet ? "lbl" : "kind"}">${leet ? "nothing logged yet" : "Nothing logged yet."}</p>`);
+  return more + (rows.length ? full ? `<div class="lt-rail"><i class="lt-line" aria-hidden="true"></i>${list}</div>` : list : all.length ? "" : `<p class="${leet ? "lbl" : "kind"}">${leet ? "nothing logged yet" : "Nothing logged yet."}</p>`);
 }

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {reportHash, hashReport, hashDay, hashTime, isReportHash, dayOf, rollHash, githubFileUrl} from "../js/util.js";
-import {reportOf} from "../js/model.js";
+import {reportOf, renamedKeys} from "../js/model.js";
 import {reportPageHtml, reportLinkInfo} from "../js/render/report.js";
 import {timelineHtml} from "../js/render/timeline.js";
 import {state} from "../js/state.js";
@@ -237,7 +237,21 @@ test("item keys: unique, and an item keeps its key whatever arrives, leaves, mov
   const tricky = [it("A (2)", "high"), it("A", "high"), it("A", "high"), it("A", "low", "B"), it("A B", "low"), it('A",["B"],1]', "low"), it("", "low"), it("OPS-1", "low"), it("x", "low", "OPS-1", "OPS-2"), it("x", "low", "OPS-1 OPS-2")];
   assert.equal(new Set(keys(tricky)).size, 9, "nine items with a title, nine keys");
   // Exact duplicates are counted in the stored order, before the sort by risk.
+  assert.equal(of([it("E", "low", "OPS-1"), it("E", "low", "OPS-2")].slice(1), "E"), keys([it("E", "low", "OPS-1"), it("E", "low", "OPS-2")])[1], "the same title with other ids is no duplicate");
   assert.deepEqual(keys([it("D", "low"), it("D", "high")]), [JSON.stringify(["D", [], 2]), JSON.stringify(["D", [], 1])]);
+});
+
+test("renamedKeys: a rewritten title or ids is the same item, unless it could be more than one", () => {
+  const a = key("A", "OPS-1"), c = key("C", "OPS-3"), plain = key("Plain");
+  assert.deepEqual(renamedKeys([a, c, plain], [key("C now", "OPS-3"), key("A now", "OPS-1"), plain]), [[a, key("A now", "OPS-1")], [c, key("C now", "OPS-3")]]);
+  assert.deepEqual(renamedKeys([plain], [key("Plain", "OPS-7")]), [[plain, key("Plain", "OPS-7")]], "ids added");
+  for (const [before, after, why] of [
+    [[a], [a, key("B", "OPS-1")], "the item itself is still there"],
+    [[a], [key("B", "OPS-1"), key("D", "OPS-1")], "two could be it"],
+    [[a, key("B", "OPS-1")], [key("D", "OPS-1")], "it could be either"],
+    [[plain], [key("Other")], "no ids is not a shared id"],
+    [[], [a], "nothing shown yet"]
+  ]) assert.deepEqual(renamedKeys(before, after), [], why);
 });
 
 test("report page: files no item describes, counted, the first 12 and the rest on request, before Checked", () => {
@@ -373,6 +387,15 @@ test("timelineHtml {full: true}: time order whatever the stored order, with chec
       state.subOpen.clear();
     }
     assert.equal(JSON.stringify(sess), stored, "the session itself is not reordered");
+    // Updates alone: they are the log, can cover several days, never read as a moment, and a malformed sub is skipped.
+    const only = [{_id: "c1", progress: [{at: "2026-11-14T09:00:00-05:00", text: "builder dispatched"}, {at: t("00"), text: "tests 9/9"}]}];
+    assert.ok(!timelineHtml({id: "s-only", events: []}, only, false, {full: true}).includes("Nothing logged yet"));
+    state.subOpen.set("s-only|notes", true);
+    for (const sub of [undefined, "x", [null, 4]]){
+      const h = timelineHtml({id: "s-only", events: [{at: "", text: "undated first", sub}]}, only, false, {full: true});
+      assert.deepEqual(texts(h), ["undated first", "builder dispatched", "tests 9/9"]);
+      assert.ok(h.split("lt-day").length === 3 && h.split(">Update<").length === 3, String(sub));
+    }
   } finally { state.subOpen.clear(); }
 });
 

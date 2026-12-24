@@ -4,11 +4,13 @@
 import {state} from "./state.js";
 import {pageHash} from "./util.js";
 import {$, today} from "./board.js";
+import {reportOf, renamedKeys} from "./model.js";
 import {reportPageHtml} from "./render/report.js";
 import {startMotion, refreshMotion, stopMotion, resizeBox, jumpTo} from "./report-motion.js";
 
 const view = $("report-view");
-const R = {sid: "", html: "", fresh: true}; // fresh: this visit has not shown the session itself yet, only "Loading"
+// fresh: this visit has not shown the session itself yet, only "Loading". keys: the items of the last readable report.
+const R = {sid: "", html: "", fresh: true, keys: []};
 const active = () => document.body.dataset.view === "report";
 
 const parse = html => { const t = document.createElement("template"); t.innerHTML = html; return t.content; };
@@ -49,15 +51,21 @@ function patch(live, was, now){
   });
 }
 
-// Notes what is being read (at the reading marker's line, then what follows it) and returns a function that scrolls it back
-// to the same place on screen, so an item re-rated or a report grown above it never carries the page away.
+const visible = el => !!el && el.getClientRects().length > 0; // false for a removed element and for one in a closed item
+const SPOTS = ".rp-head,.rp-sec > h2,.rp-summary,.rp-item-head,.rp-part,.rp-code-entry,.rp-undesc h3,.rp-list > li,.lt-row";
+// Notes what is being read (the block at the reading marker's line, then what follows it) and returns a function that
+// scrolls it back to the same place on screen, so an item re-rated or text grown above it never carries the page away.
+// The browser's own anchoring, which keeps the place when the window is resized, is off meanwhile: only one may move the page.
 function holdPlace(){
   if (!scrollY) return () => {};
-  const spots = [...view.querySelectorAll(".rp-head,.rp-item,.rp-undesc,.rp-foot,.lt-row")].map(el => [el, el.getBoundingClientRect().top]);
+  // By height on the screen, not document order: text and code sit side by side.
+  const spots = [...view.querySelectorAll(SPOTS)].filter(visible).map(el => [el, el.getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]);
   const at = Math.max(0, spots.findLastIndex(([, top]) => top <= innerHeight * .4)), order = [...spots.slice(at), ...spots.slice(0, at).reverse()];
+  view.style.overflowAnchor = "none";
   return () => {
-    const [el, top] = order.find(([el]) => el.isConnected) || [], by = el ? el.getBoundingClientRect().top - top : 0;
+    const [el, top] = order.find(([el]) => visible(el)) || [], by = el ? el.getBoundingClientRect().top - top : 0;
     if (Math.abs(by) >= 1) scrollBy({top: by, behavior: "instant"});
+    requestAnimationFrame(() => { view.style.overflowAnchor = ""; });
   };
 }
 
@@ -67,6 +75,12 @@ export function renderReport(hold = true){
   const sess = state.sessions.find(s => s.id === R.sid) || null;
   const cards = sess ? state.cards.filter(c => c.session === sess.id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
   const backHash = pageHash("board", state.dayPicked && state.day, today());
+  const keys = reportOf(sess?.data)?.items.map(it => it.key), sub = k => `${R.sid}|item|${k}`;
+  if (keys){
+    // An item given another title or other ids has a new key; what the viewer opened or closed goes with it.
+    for (const [a, b] of renamedKeys(R.keys, keys)) if (state.subOpen.has(sub(a))){ state.subOpen.set(sub(b), state.subOpen.get(sub(a))); state.subOpen.delete(sub(a)); }
+    R.keys = keys;
+  }
   const html = reportPageHtml({sess, cards, loaded: state.sessionsLoaded, leet: state.skin === "leet", backHash});
   if (html === R.html) return;
   const f = view.contains(document.activeElement) ? document.activeElement : null;
@@ -80,8 +94,9 @@ export function renderReport(hold = true){
     patch(view, parse(R.html), parse(html));
     for (const [p, x] of scrolled) if (p.scrollLeft !== x) p.scrollLeft = x;
     back?.();
-    // When what had focus is gone (its item, the report, the session), the title takes it, so a keyboard keeps its place in the page.
-    if (f && document.activeElement !== f) (f.isConnected ? f : view.querySelector("h1"))?.focus({preventScroll: true});
+    // When what had focus is hidden or gone, its item's header takes it, else the title, so a keyboard keeps its place in the page.
+    const to = f && [f, f.closest(".rp-item")?.querySelector(".rp-toggle"), view.querySelector("h1")].find(visible);
+    if (to && document.activeElement !== to) to.focus({preventScroll: true});
   }
   R.html = html;
   if (R.fresh && sess){ R.fresh = false; startMotion(view); } else refreshMotion();
@@ -91,7 +106,7 @@ export function renderReport(hold = true){
 export function showReport(sid, entered = false){
   const opening = entered || R.sid !== sid;
   R.sid = sid;
-  if (opening){ Object.assign(R, {html: "", fresh: true}); scrollTo(0, 0); }
+  if (opening){ Object.assign(R, {html: "", fresh: true, keys: []}); scrollTo(0, 0); }
   renderReport();
   if (opening) view.querySelector("h1")?.focus({preventScroll: true});
 }

@@ -190,6 +190,18 @@ const keyed = items => {
     return {...it, key: JSON.stringify([it.title, it.ids, n])};
   });
 };
+/**
+ * Items whose title or ids were rewritten, as [old key, new key] pairs: an old key that is gone and a new one that share a
+ * title or their ids. When either could be more than one item it is left out, since a guess would move a choice to another item.
+ */
+export function renamedKeys(before, after){
+  const gone = before.filter(k => !after.includes(k)), come = after.filter(k => !before.includes(k));
+  const same = (a, b) => { const [t, ids] = JSON.parse(a), [t2, ids2] = JSON.parse(b); return t === t2 || ids.length > 0 && JSON.stringify(ids) === JSON.stringify(ids2); };
+  return gone.flatMap(a => {
+    const to = come.filter(b => same(a, b));
+    return to.length === 1 && gone.filter(x => same(x, to[0])).length === 1 ? [[a, to[0]]] : [];
+  });
+}
 /** A session doc's `report`, cleaned and sorted riskiest first (unknown counts as high); null when absent or unreadable. */
 export function reportOf(d){
   const r = d && d.report;

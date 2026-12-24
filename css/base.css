@@ -156,9 +156,8 @@ body:not([data-view="board"]) .settings [data-page="board"],body:not([data-view=
 body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,body:not([data-view="report"]) .report-view{display:none}
 .time-view{display:grid;gap:14px;min-width:0}
 /* Session report page (js/render/report.js): full width, prose capped near 80ch, code allowed wider and scrolls inside. */
-/* Any single long word (an id, a status, a branch) breaks inside the page. Live updates keep the reader's place themselves
-   (js/report-view.js), so the browser's own anchoring is off here and the two never both move the page. */
-.report-view{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0;overflow-wrap:anywhere;overflow-anchor:none}
+/* Any single long word (an id, a status, a branch) breaks inside the page. */
+.report-view{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0;overflow-wrap:anywhere}
 .report-view a,.report-view .facts span{min-width:0;max-width:100%}
 .report-view .sp-list em{white-space:normal}
 /* The two links that look like buttons (this page's Back, a session header's Report). */
