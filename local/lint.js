@@ -75,7 +75,7 @@ const RISKS = ["high", "medium", "low"];
 const isSha = v => typeof v === "string" && /^[0-9a-f]{7,40}$/i.test(v);
 const nonEmpty = v => typeof v === "string" && v.trim().length > 0;
 const isRepoPath = p => typeof p === "string" && p.length > 0 && !p.startsWith("/") && !p.endsWith("/") && !p.includes("\\") && !/^[a-zA-Z]:/.test(p)
-  && p.split("/").every(s => s && s !== "." && s !== "..");
+  && p.split("/").every(s => s.trim() && s !== "." && s !== "..");
 const isLineRange = s => {
   if (typeof s !== "string") return false;
   const m = /^(\d+)(?:-(\d+))?$/.exec(s);
@@ -83,8 +83,14 @@ const isLineRange = s => {
   const a = Number(m[1]), b = m[2] ? Number(m[2]) : null;
   return a >= 1 && (b === null || b >= a);
 };
+// The page drops what it does not know, so a misspelt key ("notrun") would vanish without a word.
+const REPORT_KEYS = ["at", "commit", "base", "summary", "items", "undescribed", "checked", "notRun"];
+const ITEM_KEYS = ["title", "ids", "risk", "why", "happened", "change", "code", "tests", "open"];
+const CODE_KEYS = ["file", "lines", "method", "before", "after"];
 function reportLint(r, w){
   if (!isObj(r)) { w.push("report is not an object"); return; }
+  const known = (o, keys, where) => { for (const k of Object.keys(o)) if (!keys.includes(k)) w.push(`${where} has an unknown key ${JSON.stringify(k)}; known: ${keys.join(", ")}`); };
+  known(r, REPORT_KEYS, "report");
   if (!isIso(r.at)) w.push(`report.at is not an ISO time with offset: ${JSON.stringify(r.at)}`);
   if (r.commit !== undefined && !isSha(r.commit)) w.push(`report.commit is not a git sha: ${JSON.stringify(r.commit)}`);
   if (r.base !== undefined && !isSha(r.base)) w.push(`report.base is not a git sha: ${JSON.stringify(r.base)}`);
@@ -98,6 +104,7 @@ function reportLint(r, w){
   else r.items.forEach((it, i) => {
     const p = `report.items[${i}]`;
     if (!isObj(it)) { w.push(`${p} is not an object`); return; }
+    known(it, ITEM_KEYS, p);
     for (const k of ["title", "why", "happened", "change"]) if (!nonEmpty(it[k])) w.push(`${p}.${k} must be non-empty text`);
     if (!RISKS.includes(it.risk)) w.push(`${p}.risk ${JSON.stringify(it.risk)} is not high, medium or low`);
     strList(it.ids, `${p}.ids`);
@@ -107,11 +114,14 @@ function reportLint(r, w){
     else it.code.forEach((c, j) => {
       const cp = `${p}.code[${j}]`;
       if (!isObj(c)) { w.push(`${cp} is not an object`); return; }
+      known(c, CODE_KEYS, cp);
       if (!isRepoPath(c.file)) w.push(`${cp}.file must be a repo-relative path with forward slashes: ${JSON.stringify(c.file)}`);
       if (!isLineRange(c.lines)) w.push(`${cp}.lines must be a line or range: ${JSON.stringify(c.lines)}`);
       for (const k of ["method", "before", "after"]) if (c[k] !== undefined && typeof c[k] !== "string") w.push(`${cp}.${k} must be text`);
     });
   });
+  if (r.undescribed !== undefined && !Array.isArray(r.undescribed)) w.push("report.undescribed is not an array");
+  else (r.undescribed || []).forEach((f, i) => { if (!isRepoPath(f)) w.push(`report.undescribed[${i}] must be a repo-relative path with forward slashes: ${JSON.stringify(f)}`); });
   strList(r.checked, "report.checked");
   strList(r.notRun, "report.notRun");
 }

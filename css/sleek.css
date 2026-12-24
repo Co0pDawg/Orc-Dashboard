@@ -175,6 +175,9 @@
 .sleek .rp-pane pre{scrollbar-color:var(--muted) transparent;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .sleek .rp-open{background:var(--run-soft);border-left:3px solid var(--run);border-radius:8px}
 .sleek .rp-open .rp-lbl{color:var(--run-text)}
+.sleek .rp-undesc{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:12px}
+.sleek .rp-undesc h3{font-family:var(--f-display);font-weight:600;font-size:15px}
+.sleek .rp-undesc code{font-family:var(--f-mono);font-size:12.5px}
 .sleek .rp-foot-sec h3{font-family:var(--f-display);font-weight:600;font-size:15px}
 .sleek .lt-full{gap:0}
 .sleek .lt-rail::before{background:var(--line)}

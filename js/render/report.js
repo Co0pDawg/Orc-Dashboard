@@ -30,16 +30,6 @@ function countsText(items){
   return [["high", high], ["medium", medium], ["low", low]].filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(", ");
 }
 
-/** One stable key per item, so a viewer's open or closed choice stays with its item when a rewritten report moves it: its ids when no other item has the same ones, else its title. */
-export function itemKeys(items){
-  const ids = items.map(it => it.ids.join(" ")), seen = new Map();
-  return items.map((it, i) => {
-    const k = ids[i] && ids.indexOf(ids[i]) === ids.lastIndexOf(ids[i]) ? ids[i] : it.title, n = (seen.get(k) || 0) + 1;
-    seen.set(k, n);
-    return n > 1 ? `${k} (${n})` : k;
-  });
-}
-
 function codeEntryHtml(c, repo, commit){
   const loc = `${c.file}:${c.lines}`, url = githubFileUrl(repo, commit, c.file, c.lines);
   const locHtml = url ? `<a class="rp-loc" href="${esc(url)}" target="_blank" rel="noopener">${esc(loc)}</a>` : `<span class="rp-loc">${esc(loc)}</span>`;
@@ -52,11 +42,11 @@ function codeEntryHtml(c, repo, commit){
   return `<div class="rp-code-entry"><div class="rp-code-head">${c.method ? `<code class="rp-method">${esc(c.method)}</code>` : ""}${locHtml}</div>${diff}</div>`;
 }
 
-function itemHtml(it, idx, key, sess, commit, leet){
+function itemHtml(it, idx, sess, commit, leet){
   const s = sess.data || {}, cls = riskClass(it.risk), part = (lbl, text) => text ? `<div class="rp-part"><div class="rp-lbl">${lbl}</div><p>${esc(text)}</p></div>` : "";
   const ids = it.ids.length ? `<span class="rp-ids">${it.ids.map(id => idLink(id, ticketUrl(id, s), leet ? "rp-id" : "tid")).join(" ")}</span>` : "";
   // The choice joins state.subOpen, so the page's [data-subs] click handler opens and closes items too.
-  const sub = `${sess.id}|item|${key}`, open = state.subOpen.get(sub) ?? it.risk !== "low";
+  const sub = `${sess.id}|item|${it.key}`, open = state.subOpen.get(sub) ?? it.risk !== "low";
   const code = it.code.length
     ? `<div class="rp-code"><div class="rp-lbl">Where to look</div><div class="rp-code-list">${it.code.map(c => codeEntryHtml(c, s.github, commit)).join("")}</div></div>`
     : "";
@@ -66,21 +56,29 @@ function itemHtml(it, idx, key, sess, commit, leet){
   const still = it.open ? `<div class="rp-part rp-open"><div class="rp-lbl">Still open</div><p>${esc(it.open)}</p></div>` : "";
   // The second column is for code; places without any would leave it nearly empty beside the text.
   const split = it.code.some(c => c.before || c.after);
-  return `<article class="rp-item rp-risk-${cls}${open ? "" : " rp-shut"}" data-rp-key="${esc(key)}"><div class="rp-item-head"><h3><button type="button" class="rp-toggle" data-subs="${esc(sub)}" aria-expanded="${open}" aria-controls="rp-body-${idx}"><i class="rp-chev" aria-hidden="true"></i><span class="rp-risk rp-risk-${cls}">${RISK_LABEL[it.risk]}</span> <span class="rp-name">${esc(it.title)}</span>${it.open ? ` <span class="rp-still">Still open</span>` : ""}</button></h3>${ids}</div>${it.change ? `<p class="rp-brief">${esc(it.change)}</p>` : ""}<div class="rp-body${split ? " rp-split" : ""}" id="rp-body-${idx}"><div class="rp-text">${part("Why this risk", it.why)}${part("What happened", it.happened)}${part("The change", it.change)}${tests}${still}</div>${code}</div></article>`;
+  return `<article class="rp-item rp-risk-${cls}${open ? "" : " rp-shut"}" data-rp-key="${esc(it.key)}"><div class="rp-item-head"><h3><button type="button" class="rp-toggle" data-subs="${esc(sub)}" aria-expanded="${open}" aria-controls="rp-body-${idx}"><i class="rp-chev" aria-hidden="true"></i><span class="rp-risk rp-risk-${cls}">${RISK_LABEL[it.risk]}</span> <span class="rp-name">${esc(it.title)}</span>${it.open ? ` <span class="rp-still">Still open</span>` : ""}</button></h3>${ids}</div>${it.change ? `<p class="rp-brief">${esc(it.change)}</p>` : ""}<div class="rp-body${split ? " rp-split" : ""}" id="rp-body-${idx}"><div class="rp-text">${part("Why this risk", it.why)}${part("What happened", it.happened)}${part("The change", it.change)}${tests}${still}</div>${code}</div></article>`;
 }
 
 // The risk strip's segments are buttons, not "#" links: any hash change would leave this page.
-const stripHtml = (items, keys) => `<div class="rp-strip" role="group" aria-label="Go to an item, highest risk first">${items.map((it, i) =>
-  `<button type="button" class="rp-seg rp-risk-${riskClass(it.risk)}" data-rp-jump="${esc(keys[i])}" aria-label="${esc(`Go to ${it.title}, ${RISK_LABEL[it.risk].toLowerCase()}`)}" title="${esc(it.title)}"><i aria-hidden="true"></i><span aria-hidden="true">${esc(it.title)}</span></button>`).join("")}</div>`;
+const stripHtml = items => `<div class="rp-strip" role="group" aria-label="Go to an item, highest risk first">${items.map(it =>
+  `<button type="button" class="rp-seg rp-risk-${riskClass(it.risk)}" data-rp-jump="${esc(it.key)}" aria-label="${esc(`Go to ${it.title}, ${RISK_LABEL[it.risk].toLowerCase()}`)}" title="${esc(it.title)}"><i aria-hidden="true"></i><span aria-hidden="true">${esc(it.title)}</span></button>`).join("")}</div>`;
 // Shown by js/report-motion.js only: it means nothing without scrolling.
 const railHtml = items => `<div class="rp-prog" aria-hidden="true" hidden>${items.map(it => `<i class="rp-risk-${riskClass(it.risk)}"><b></b></i>`).join("")}</div>`;
+
+// Files the checker found changed that no item describes: worth a look, not an alarm. The first 12, the rest on request.
+function undescribedHtml(files, sess){
+  if (!files.length) return "";
+  const list = fs => `<ul class="rp-list rp-files">${fs.map(f => `<li><code>${esc(f)}</code></li>`).join("")}</ul>`;
+  const rest = files.slice(12), key = sess.id + "|undescribed", open = state.subOpen.get(key) === true;
+  const more = rest.length ? `<button type="button" class="more rp-more" data-subs="${esc(key)}" aria-expanded="${open}">${open ? "▾ Hide" : "▸ Show"} ${rest.length} more</button>${open ? list(rest) : ""}` : "";
+  return `<div class="rp-undesc"><h3>Changed but not described (${files.length})</h3><p>These files changed, but no item above describes them. Tests and docs are often here; product code should not be.</p>${list(files.slice(0, 12))}${more}</div>`;
+}
 
 function reportBodyHtml(sess, leet){
   const s = sess.data || {};
   if (s.report === undefined || s.report === null) return `<p class="rp-msg">No change report yet.</p>`;
   const rep = reportOf(s);
   if (!rep) return `<p class="rp-msg rp-err">This session's change report could not be read.</p>`;
-  const keys = itemKeys(rep.items);
   const meta = [
     `<span class="rp-counts">${countsText(rep.items)}</span>`,
     rep.commit ? `<span class="rp-commit">${leet ? "commit" : "Commit"} <code class="mono">${esc(rep.commit.slice(0, 7))}</code></span>` : "",
@@ -90,7 +88,7 @@ function reportBodyHtml(sess, leet){
     rep.checked.length ? `<div class="rp-foot-sec"><h3>Checked</h3><ul class="rp-list rp-checked">${rep.checked.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "",
     rep.notRun.length ? `<div class="rp-foot-sec"><h3>Not run</h3><ul class="rp-list rp-notrun">${rep.notRun.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""
   ].filter(Boolean).join("");
-  return `${rep.summary ? `<p class="rp-summary">${esc(rep.summary)}</p>` : ""}${stripHtml(rep.items, keys)}<div class="rp-meta">${meta}</div>${railHtml(rep.items)}<div class="rp-items">${rep.items.map((it, i) => itemHtml(it, i, keys[i], sess, rep.commit, leet)).join("")}</div>${foot ? `<div class="rp-foot">${foot}</div>` : ""}`;
+  return `${rep.summary ? `<p class="rp-summary">${esc(rep.summary)}</p>` : ""}${stripHtml(rep.items)}<div class="rp-meta">${meta}</div>${railHtml(rep.items)}<div class="rp-items">${rep.items.map((it, i) => itemHtml(it, i, sess, rep.commit, leet)).join("")}</div>${undescribedHtml(rep.undescribed, sess)}${foot ? `<div class="rp-foot">${foot}</div>` : ""}`;
 }
 
 function factsHtml(s, cards, leet){

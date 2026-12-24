@@ -180,16 +180,26 @@ const cleanItem = it => {
     tests: plainList(it.tests), open: words(it.open)
   };
 };
+// An item's key holds its choices (open or closed), focus and place through a rewritten report, so it depends on nothing
+// but the item: its title and ids as JSON, which no title can imitate, and a count that only an exact duplicate raises.
+const keyed = items => {
+  const seen = new Map();
+  return items.map(it => {
+    const k = JSON.stringify([it.title, it.ids]), n = (seen.get(k) || 0) + 1;
+    seen.set(k, n);
+    return {...it, key: JSON.stringify([it.title, it.ids, n])};
+  });
+};
 /** A session doc's `report`, cleaned and sorted riskiest first (unknown counts as high); null when absent or unreadable. */
 export function reportOf(d){
   const r = d && d.report;
   if (!r || typeof r !== "object" || Array.isArray(r)) return null;
-  const items = listOf(r.items).filter(x => !Array.isArray(x)).map(cleanItem).filter(Boolean);
+  const items = keyed(listOf(r.items).filter(x => !Array.isArray(x)).map(cleanItem).filter(Boolean)); // before the sort: a risk is not part of a key
   if (!items.length) return null;
   items.sort((a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk]);
   return {
     at: words(r.at), commit: words(r.commit), base: words(r.base), summary: words(r.summary),
-    items, checked: plainList(r.checked), notRun: plainList(r.notRun)
+    items, undescribed: plainList(r.undescribed), checked: plainList(r.checked), notRun: plainList(r.notRun)
   };
 }
 

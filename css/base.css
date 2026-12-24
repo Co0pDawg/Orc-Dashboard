@@ -27,7 +27,7 @@ body:not([data-view="board"]) .bar-row2{display:none}
 .skin .on{color:var(--ink)}
 
 /* buttons and edit controls, shared shape */
-.btn{font:inherit;font-size:12.5px;font-weight:600;min-height:28px;min-width:28px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;box-sizing:border-box}
+.btn{font:inherit;font-size:12.5px;font-weight:600;min-height:28px;min-width:28px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn:hover{border-color:var(--accent)}
 .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 .btn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -156,7 +156,13 @@ body:not([data-view="board"]) .settings [data-page="board"],body:not([data-view=
 body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,body:not([data-view="report"]) .report-view{display:none}
 .time-view{display:grid;gap:14px;min-width:0}
 /* Session report page (js/render/report.js): full width, prose capped near 80ch, code allowed wider and scrolls inside. */
-.report-view{display:grid;gap:22px;min-width:0}
+/* Any single long word (an id, a status, a branch) breaks inside the page. Live updates keep the reader's place themselves
+   (js/report-view.js), so the browser's own anchoring is off here and the two never both move the page. */
+.report-view{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;min-width:0;overflow-wrap:anywhere;overflow-anchor:none}
+.report-view a,.report-view .facts span{min-width:0;max-width:100%}
+.report-view .sp-list em{white-space:normal}
+/* The two links that look like buttons (this page's Back, a session header's Report). */
+a.rp-back,a.rep-link{text-decoration:none;box-sizing:border-box}
 .rp-top{display:flex;align-items:center;gap:10px}
 .rp-head{display:grid;gap:12px;min-width:0}
 .rp-title{margin:0;overflow-wrap:anywhere}
@@ -175,7 +181,7 @@ body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,bod
 .rp-toggle::after{content:"";position:absolute;inset:0}
 .rp-name{min-width:0;overflow-wrap:anywhere}
 .rp-risk,.rp-still{display:inline-flex;align-items:center;white-space:nowrap;font-weight:600;padding:2px 9px}
-.rp-ids{position:relative;z-index:1;display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.rp-ids{position:relative;z-index:1;min-width:0;max-width:100%;display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 .rp-brief{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}
 .rp-item:not(.rp-shut) .rp-brief,.rp-item:not(.rp-shut) .rp-still,.rp-shut > .rp-body{display:none}
 .rp-shut{gap:6px}
@@ -197,6 +203,12 @@ body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,bod
 .rp-both pre{overflow-x:scroll}
 .rp-pane code{font-family:var(--f-mono);font-size:12.5px;line-height:1.45;white-space:pre;display:block}
 .rp-list{margin:0;padding-left:20px;display:grid;gap:4px;max-width:80ch;overflow-wrap:anywhere}
+/* Changed files no item describes: set off from the items, in the page's own accent and not a warning's colour. */
+.rp-undesc{display:grid;gap:8px;min-width:0;padding:12px 16px}
+.rp-undesc h3,.rp-undesc p{margin:0}
+.rp-undesc p{max-width:80ch}
+.rp-files{max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:32px}
+.rp-more{min-width:24px;min-height:24px}
 .rp-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px 32px;min-width:0}
 .rp-foot-sec{display:grid;gap:6px;min-width:0;align-content:start}
 .rp-foot-sec h3{margin:0}
@@ -209,9 +221,10 @@ body:not([data-view="board"]) #stack,body:not([data-view="time"]) .time-view,bod
 .rp-seg i{position:absolute;inset:0;transform-origin:0 50%}
 .rp-seg span{position:relative;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The reading marker sits in the page's side margin, outside the report, so it never covers any of it. */
-.rp-prog{position:fixed;z-index:5;top:50%;transform:translateY(-50%);left:max(5px,calc(50vw - 902px));width:5px;height:min(40vh,320px);display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.rp-prog{position:fixed;z-index:5;top:50%;transform:translateY(-50%);left:max(5px,calc(50vw - 902px));width:5px;height:min(40vh,320px);display:flex;flex-direction:column;gap:4px;overflow:hidden;pointer-events:none}
+.rp-prog:has(> :nth-child(25)){gap:0}
 .rp-prog[hidden]{display:none}
-.rp-prog i{flex:1 1 0;min-height:4px;overflow:hidden;opacity:.55}
+.rp-prog i{flex:1 1 0;min-height:0;overflow:hidden;opacity:.55}
 .rp-prog i.rp-risk-high{flex-grow:2}
 .rp-prog i[data-on]{opacity:1;flex-grow:4}
 .rp-prog b{display:block;height:100%;transform-origin:50% 0}

@@ -2,12 +2,13 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {reportHash, hashReport, hashDay, hashTime, isReportHash, dayOf, rollHash, githubFileUrl} from "../js/util.js";
 import {reportOf} from "../js/model.js";
-import {reportPageHtml, reportLinkInfo, itemKeys} from "../js/render/report.js";
+import {reportPageHtml, reportLinkInfo} from "../js/render/report.js";
 import {timelineHtml} from "../js/render/timeline.js";
 import {state} from "../js/state.js";
 import {lint} from "../local/lint.js";
 
 const AT = "2026-11-15T19:07:00-05:00";
+const key = (title, ...ids) => JSON.stringify([title, ids, 1]); // an item's key, see js/model.js
 const contractExample = () => ({
   at: AT,
   commit: "5a7f13d4b9c0123456789abcdef0123456789abc",
@@ -32,7 +33,8 @@ test("reportHash and hashReport: round-trip ids with 'time', past dates, slashes
   for (const id of [
     "2026-10-14-acme-time-zones",
     "2026-10-14-time-week/sub%20path",
-    "2026-01-05-fix%25100%2Ftime"
+    "2026-01-05-fix%25100%2Ftime",
+    " spaced id "
   ]){
     const h = reportHash(id);
     assert.ok(h.startsWith("#report="), h);
@@ -71,6 +73,7 @@ test("githubFileUrl: links only when github, commit, repo-relative path and line
     githubFileUrl("owner/repo", "0123456789abcdef0123456789abcdef01234567", "a.js", "12"),
     "https://github.com/owner/repo/blob/0123456789abcdef0123456789abcdef01234567/a.js#L12"
   );
+  assert.ok(githubFileUrl("o/r", "5a7f13d", "a.js", "12-12").endsWith("#L12-L12"), "a range of one line");
   for (const [repo, sha, file, lines, why] of [
     ["", "5a7f13d", "a.js", "1", "missing repo"],
     ["owner", "5a7f13d", "a.js", "1", "repo without slash"],
@@ -187,9 +190,9 @@ test("reportPageHtml: risk order, count line, items open/closed, risk strip, com
     // The code column only where there is code to show: a bare file:line stays under the text.
     assert.deepEqual(articles.map(a => a.includes("rp-split")), [false, true, true, true]);
     // The strip has one button per item in the same order, named with its risk, and each finds its item.
-    const segs = [...html.matchAll(/data-rp-jump="([^"]*)" aria-label="([^"]*)"/g)].map(m => [m[1], m[2]]);
-    assert.deepEqual(segs, [["Unrated change", "Go to Unrated change, risk not rated"], ["OPS-9", "Go to High change, high risk"], ["Medium change", "Go to Medium change, medium risk"], ["Low change", "Go to Low change, low risk"]]);
-    assert.deepEqual([...html.matchAll(/data-rp-key="([^"]*)"/g)].map(m => m[1]), segs.map(x => x[0]));
+    const segs = [...html.matchAll(/data-rp-jump="([^"]*)" aria-label="([^"]*)"/g)].map(m => [m[1].replaceAll("&quot;", '"'), m[2]]);
+    assert.deepEqual(segs, [[key("Unrated change"), "Go to Unrated change, risk not rated"], [key("High change", "OPS-9"), "Go to High change, high risk"], [key("Medium change"), "Go to Medium change, medium risk"], [key("Low change"), "Go to Low change, low risk"]]);
+    assert.deepEqual([...html.matchAll(/data-rp-key="([^"]*)"/g)].map(m => m[1].replaceAll("&quot;", '"')), segs.map(x => x[0]));
     // As rendered, without motion, nothing waits, is dimmed or is hidden, except the scroll marker that motion turns on.
     assert.doesNotMatch(html, /data-rp-(wait|in|dim|size|hit)/);
     assert.deepEqual([...html.matchAll(/<(\w+) class="([^"]*)"[^>]* hidden/g)].map(m => m[2]), ["rp-prog"]);
@@ -209,20 +212,48 @@ test("reportPageHtml: risk order, count line, items open/closed, risk strip, com
 test("report items: a closed one still shows its change and open work, and the viewer's choice follows its item", () => {
   const item = (title, risk, more) => ({title, risk, why: "w", happened: "h", change: `${title} changed`, code: [], ...more});
   const page = items => reportPageHtml({sess: {id: "s-items", data: {title: "T", report: {at: AT, summary: "S", items}}}, loaded: true}).split("<article ").slice(1);
-  const shut = a => /^class="[^"]*rp-shut/.test(a), a = item("A", "low", {ids: ["OPS-1"], open: "Old rows stay."}), b = item("B", "low"), key = "s-items|item|";
+  const shut = a => /^class="[^"]*rp-shut/.test(a), a = item("A", "low", {ids: ["OPS-1"], open: "Old rows stay."}), b = item("B", "low"), sub = "s-items|item|";
   // The header holds title, risk and the open mark, and the change sits outside the hidden body.
   const head = page([a, b])[0].split('class="rp-body')[0];
   for (const s of ["Low risk", ">A<", "OPS-1", "A changed", ">Still open<"]) assert.ok(head.includes(s), s);
   assert.ok(!page([a, b])[1].includes("Still open"), "no mark without open work");
   try {
-    state.subOpen.set(key + "OPS-1", true);
+    state.subOpen.set(sub + key("A", "OPS-1"), true);
     assert.deepEqual(page([a, b]).map(shut), [false, true]);
-    // Rewritten report: A is renamed and B, now high, moves above it.
-    assert.deepEqual(page([{...a, title: "A renamed"}, {...b, risk: "high"}]).map(shut), [false, false]);
-    state.subOpen.set(key + "B", false);
+    // Re-rated, moved below others and joined by an item with the same ids: A stays open and only A.
+    assert.deepEqual(page([item("C", "low", {ids: ["OPS-1"]}), b, {...a, risk: "medium"}, item("A", "low")]).map(shut), [false, true, true, true]);
+    state.subOpen.set(sub + key("B"), false);
     assert.deepEqual(page([a, {...b, risk: "high"}]).map(shut), [true, false]);
   } finally { state.subOpen.clear(); }
-  assert.deepEqual(itemKeys([{ids: ["X"], title: "One"}, {ids: ["X"], title: "Two"}, {ids: [], title: "Two"}, {ids: ["Y", "Z"], title: "Three"}]), ["One", "Two", "Two (2)", "Y Z"]);
+});
+
+test("item keys: unique, and an item keeps its key whatever arrives, leaves, moves or is re-rated", () => {
+  const it = (title, risk, ...ids) => ({title, risk, ids}), keys = items => reportOf({report: {items}}).items.map(i => i.key), of = (items, title) => reportOf({report: {items}}).items.find(i => i.title === title).key;
+  // The review's two cases: a second item with the same ids, and titles that look like a numbered duplicate.
+  const first = it("First", "high", "OPS-1"), third = it("Third", "low", "OPS-3");
+  const more = [first, third, it("Fourth", "low", "OPS-3"), it("Fifth", "high", "OPS-1")];
+  for (const t of ["First", "Third"]) assert.equal(of(more, t), of([first, third], t));
+  assert.equal(of([third, {...first, risk: "low"}], "First"), of([first], "First"), "moved and re-rated");
+  const tricky = [it("A (2)", "high"), it("A", "high"), it("A", "high"), it("A", "low", "B"), it("A B", "low"), it('A",["B"],1]', "low"), it("", "low"), it("OPS-1", "low"), it("x", "low", "OPS-1", "OPS-2"), it("x", "low", "OPS-1 OPS-2")];
+  assert.equal(new Set(keys(tricky)).size, 9, "nine items with a title, nine keys");
+  // Exact duplicates are counted in the stored order, before the sort by risk.
+  assert.deepEqual(keys([it("D", "low"), it("D", "high")]), [JSON.stringify(["D", [], 2]), JSON.stringify(["D", [], 1])]);
+});
+
+test("report page: files no item describes, counted, the first 12 and the rest on request, before Checked", () => {
+  const files = n => Array.from({length: n}, (_, i) => `docs/f${i + 1}.md`);
+  const page = undescribed => reportPageHtml({sess: {id: "s-un", data: {title: "T", report: {...contractExample(), undescribed}}}, loaded: true});
+  for (const none of [undefined, [], "x", {}, [null, 4, " "]]) assert.ok(!page(none).includes("Changed but not described"), JSON.stringify(none));
+  const some = page([null, ...files(12), 7]);
+  assert.ok(some.includes("Changed but not described (12)") && some.includes("product code should not be") && !some.includes("|undescribed"));
+  assert.ok(some.indexOf('class="rp-item') < some.indexOf("rp-undesc") && some.indexOf("rp-undesc") < some.indexOf(">Checked<"));
+  try {
+    const many = page(files(15));
+    assert.ok(many.includes("not described (15)") && many.includes("docs/f12.md") && !many.includes("docs/f13.md") && many.includes("Show 3 more"));
+    state.subOpen.set("s-un|undescribed", true);
+    assert.ok(page(files(15)).includes("docs/f15.md") && page(files(15)).includes("Hide 3 more"));
+  } finally { state.subOpen.clear(); }
+  assert.ok(page(["a<b>.md"]).includes("a&lt;b&gt;.md"));
 });
 
 test("reportPageHtml: loading, unknown session, no report, unreadable report, and link labels", () => {
@@ -276,6 +307,10 @@ test("reportPageHtml: every field including code is HTML-escaped against <script
     // title, status, branch, summary, item title, id, why, happened, change, method, file, lines, before, after, test, open, checked, notRun, event text (plus commit prefix "&lt;scrip")
     assert.ok(html.split(escEvil).length - 1 >= 18, `expected >=18 escaped occurrences, got ${html.split(escEvil).length - 1}`);
     assert.ok(html.includes("&lt;script</code>"), "commit 7-char slice is escaped");
+    // With a real repo and commit the file is a GitHub link, and the Back link carries a hash: both escaped too.
+    const linked = reportPageHtml({sess: {id: "s", data: {...sess.data, github: "o/r", report: {...sess.data.report, commit: "5a7f13d", items: [{...sess.data.report.items[0], code: [{file: `src/<i>'".py`, lines: "3"}]}]}}}, loaded: true, leet, backHash: '"><script>'});
+    assert.match(linked, /href="https:\/\/github\.com\/o\/r\/blob\/5a7f13d\/src\/%3Ci%3E(?:'|%27|&#39;)%22\.py#L3"/);
+    assert.ok(linked.includes("src/&lt;i&gt;&#39;&quot;.py:3</a>") && linked.includes('href="#&quot;&gt;&lt;script&gt;"') && !/<i>'|<script/i.test(linked));
   }
 });
 
@@ -317,6 +352,30 @@ test("timelineHtml {full: true}: oldest first in both skins, lt-full class, note
   } finally { state.subOpen.clear(); state.timeline = false; }
 });
 
+test("timelineHtml {full: true}: time order whatever the stored order, with check-ins and card progress as counted updates", () => {
+  const t = m => `2026-11-15T10:${m}:00-05:00`, texts = h => [...h.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]);
+  // "bad" follows the late write it was stored after; two entries at one time keep their stored order.
+  const events = [{at: t("00"), text: "builder dispatched one", card: "c1", sub: [{at: t("20"), text: "check-in"}, {at: "soon", text: "undated check-in"}]}, {at: t("30"), text: "refuter ACCEPT two"}, {at: t("10"), text: "builder dispatched late"}, {at: "bad", text: "builder done undated"}, {at: t("30"), text: "committed three"}];
+  const cards = [{_id: "c1", task: "1", progress: [{at: t("15"), text: "tests 5/9"}]}, {_id: "c2", task: "2", progress: [{at: t("05"), text: "started <b>"}, null]}], sess = {id: "s-log", events}, stored = JSON.stringify(sess);
+  try {
+    for (const leet of [false, true]){
+      const shut = timelineHtml(sess, cards, leet, {full: true});
+      assert.deepEqual(texts(shut), ["builder dispatched one", "builder dispatched late", "builder done undated", "refuter ACCEPT two", "committed three"]);
+      assert.ok(shut.includes("4 notes") && !shut.includes("tests 5/9"));
+      state.subOpen.set("s-log|notes", true);
+      const open = timelineHtml(sess, cards, leet, {full: true});
+      assert.deepEqual(texts(open), ["builder dispatched one", "started &lt;b&gt;", "builder dispatched late", "builder done undated", "tests 5/9", "check-in", "undated check-in", "refuter ACCEPT two", "committed three"]);
+      assert.deepEqual([...open.matchAll(/lt-tag">Update<\/b>(?:<i class="lt-card">([^<]*)<\/i>)?/g)].map(m => m[1]), ["#2", "#1", "#1", "#1"]);
+      assert.ok(!timelineHtml(sess, cards.slice(0, 1), leet, {full: true}).includes("lt-card"), "one card needs no id");
+      // The board's own Timeline keeps the stored order and shows no updates.
+      const board = texts(timelineHtml(sess, cards, leet));
+      assert.deepEqual(leet ? board : board.reverse(), events.map(e => e.text));
+      state.subOpen.clear();
+    }
+    assert.equal(JSON.stringify(sess), stored, "the session itself is not reordered");
+  } finally { state.subOpen.clear(); }
+});
+
 test("lint: reportLint accepts the contract example and refuses each broken field", () => {
   const ok = {title: "t", updated: AT};
   const full = contractExample();
@@ -326,7 +385,7 @@ test("lint: reportLint accepts the contract example and refuses each broken fiel
   };
   assert.deepEqual(lint("sessions", {...ok, report: full}), []);
   assert.deepEqual(lint("sessions", {...ok, report: min}), []);
-  assert.deepEqual(lint("sessions", {...ok, report: {...min, checked: [], notRun: [], items: [{...min.items[0], ids: [], tests: [], open: ""}]}}), []);
+  assert.deepEqual(lint("sessions", {...ok, report: {...min, checked: [], notRun: [], undescribed: [], items: [{...min.items[0], ids: [], tests: [], open: ""}]}}), []);
 
   for (const bad of [null, [], "x", 5])
     assert.deepEqual(lint("sessions", {...ok, report: bad}), ["report is not an object"]);
@@ -343,6 +402,15 @@ test("lint: reportLint accepts the contract example and refuses each broken fiel
   one({at: "2026-11-15T19:07:00"}, /report\.at/);
   one({commit: "abc"}, /report\.commit/);
   one({commit: "zzzzzzz"}, /report\.commit/);
+  for (const n of [4, 6, 41, 64]) one({commit: "a".repeat(n)}, /report\.commit/);
+  for (const n of [7, 40]) assert.deepEqual(lint("sessions", {...ok, report: {...full, commit: "a".repeat(n)}}), []);
+  one({notrun: ["x"]}, /^report has an unknown key "notrun"/);
+  itemOne({Tests: []}, /^report\.items\[0\] has an unknown key "Tests"/);
+  codeOne({line: "4"}, /code\[0\] has an unknown key "line"/);
+  assert.deepEqual(lint("sessions", {...ok, report: {...full, undescribed: ["docs/a b.md", "package.json"]}}), []);
+  one({undescribed: "a.md"}, /report\.undescribed is not an array/);
+  one({undescribed: null}, /report\.undescribed is not an array/);
+  for (const f of ["", " ", "/a.md", "C:/a.md", "a\\b.md", "../a.md", 5, null]) one({undescribed: ["ok.md", f]}, /report\.undescribed\[1\]/);
   one({base: "main"}, /report\.base/);
   one({summary: ""}, /report\.summary/);
   one({summary: 5}, /report\.summary/);
@@ -363,10 +431,11 @@ test("lint: reportLint accepts the contract example and refuses each broken fiel
   itemOne({code: []}, /items\[0\]\.code/);
   itemOne({code: "src/a.py"}, /items\[0\]\.code/);
   itemOne({code: [null]}, /items\[0\]\.code\[0\] is not an object/);
-  for (const file of ["", "/src/a.py", "src/a.py/", "../a.py", "src/../a.py", "./a.py", "C:/a.py", "src\\a.py", "src//a.py", 12])
+  for (const file of ["", " ", "src/ /a.py", "/src/a.py", "src/a.py/", "../a.py", "src/../a.py", "./a.py", "C:/a.py", "src\\a.py", "src//a.py", 12])
     codeOne({file}, /code\[0\]\.file/);
   for (const lines of ["", "0", "20-12", "12-x", 12])
     codeOne({lines}, /code\[0\]\.lines/);
+  assert.deepEqual(lint("sessions", {...ok, report: {...full, items: [{...full.items[0], code: [{...full.items[0].code[0], lines: "12-12"}]}]}}), []);
   codeOne({method: 7}, /code\[0\]\.method/);
   codeOne({before: 7}, /code\[0\]\.before/);
   codeOne({after: []}, /code\[0\]\.after/);

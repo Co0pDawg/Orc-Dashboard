@@ -14,7 +14,7 @@ const S = {
  ,
   // A session on another tracker: `links` builds its ticket links, `github` builds report file links, and its PR is on github.com.
   {id:"2026-10-19-widgets-export", title:"CSV export for widgets", ticket:"WID-42", github:"example/widgets", links:{ticket:"https://github.com/example/widgets/issues/{id}"}, branch:"feature/wid-42-csv-export", status:"review", started:iso(70), updated:iso(6), pr:{id:318, url:"https://github.com/example/widgets/pull/318", status:"open"},
-   events:[{at:iso(65),text:"Spec written for 1 task"},{at:iso(50),text:"Builder dispatched on WID-42",card:"c8"},{at:iso(12),text:"PR opened"}],
+   events:[{at:iso(65),text:"Spec written for 1 task"},{at:iso(50),text:"Builder dispatched on WID-42",card:"c8",sub:[{at:iso(38),text:"check-in: 5 of 12 tests written"},{at:iso(26),text:"check-in: streaming works, memory check next"}]},{at:iso(12),text:"PR opened"}],
    report:{at:iso(8), commit:"9c4e21b7a8034f1d2e6c90b1f7a3d5e2c8b4a109", base:"4b1d90e3f2a8c7b6d5e4f3a2b1c0d9e8f7a6b5c4",
     summary:"Added streaming CSV export for widget catalogs with spreadsheet formula neutralization and header validation.",
     items:[
@@ -43,6 +43,8 @@ const S = {
        after:"res.write(formatHeader() + \"\\n\");\nfor await (const page of repo.paginate(tenantId, 500)) {\n  res.write(page.map(formatRow).join(\"\\n\") + \"\\n\");\n}\nres.end();"}],
       tests:["test_stream_multiple_pages", "test_stream_empty_catalog"]}
     ],
+    undescribed:["src/export/index.js", "docs/export.md", "docs/images/export-menu.png", "CHANGELOG.md", "tests/export/csv.test.js", "tests/export/stream.test.js", "tests/export/header.test.js", "tests/fixtures/widgets-small.json",
+     "tests/fixtures/widgets-formulas.json", "tests/fixtures/widgets-quotes.json", "tests/fixtures/widgets-empty.json", "tests/helpers/read-csv.js", "tests/helpers/fake-repo.js", "package.json"],
     checked:["npm test: 12/12 export tests pass", "Manual check with 25,000 synthetic widgets stayed under 35 MB RSS"],
     notRun:["End-to-end download test against staging S3 archive"]}},
   // A build sprint with its clock running, and a finished bug hunt (no requirements to meet).
